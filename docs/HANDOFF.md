@@ -122,7 +122,13 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 Create players with `POST /auth/register` on the local backend, log in with phone + password.
 
-Migrations apply automatically on Render boot (`prisma migrate deploy` in the Docker CMD).
+**On GitHub (since 2026-11-26):** `.github/workflows/test-backend.yml` runs the backend jest
+suite against a `postgres:17` service on port 5434 (the throwaway credentials in
+`src/test-utils/test-db.ts`) plus the panel's vitest, on every push touching `backend/` or
+`admin/`, or by hand. Use it while Astrill is on the dev machine (§8), and read its result before
+deploying.
+
+Migrations apply automatically on every deploy (`prisma migrate deploy` in the Docker CMD).
 
 ---
 
@@ -478,6 +484,14 @@ removed in the next one — in case that decision is ever reversed.)
       starts 19:30, otherwise by 20:00 with whoever is there). His campaign pop-up says "Prêmio
       R$ 500,00 para o campeão" — only true for a subscriber champion; asked him to change the copy
       ("ATÉ R$ 500") or pay R$500 to anyone (then schedule with both prizes at R$500).
+      **Plan-only promotions (client, 2026-11-26):** `PromoEvent.requiredPlan` (null = everyone).
+      Set, only a player whose plan is that one or longer (`PLAN_RANK`), released and not expired,
+      takes a place (`PromoService.meetsRequiredPlan`, checked in `joinPromo`); a plan requested but
+      not yet confirmed in Assinaturas does not count, so release plans before the event. The
+      refusal names the plan. Panel: "Quem pode jogar" + a single prize field. Lobby says
+      "PLANO ANUAL" instead of "GRÁTIS"; `/baixar` says "Exclusivo para assinantes do plano Anual".
+      For the marketing partner's welcome tournament (≤80 annual subscribers, one champion, full
+      classification at `/classificacao`). Paid entry for a promotion is NOT built.
       **Announced ahead (2026-09-24):** a scheduled promotion is listed in the lobby from 14 days
       before (`PROMO_ANNOUNCE_DAYS`) as "Nível 0 — GRÁTIS · qua 07/10 19:30" (Brasília time,
       `promo-format.ts`) — every app version shows it; joining before the room opens says when it
