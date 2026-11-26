@@ -25,6 +25,7 @@ const base: PromoEvent = {
   maxPlayers: 100,
   waitMinutes: 30,
   robots: 0,
+  requiredPlan: null,
   status: 'SCHEDULED',
   winnerId: null,
   winnerName: null,
@@ -87,7 +88,14 @@ describe('Promotions: the form', () => {
   const good = {
     name: 'Nível 0', startsAt: '2026-10-07T20:00', prize: '250', prizeSubscriber: '500',
     minPlayers: '80', maxPlayers: '100', waitMinutes: '30', noTolerance: false, rehearsal: false, robots: '20',
+    requiredPlan: '' as const,
   };
+
+  it('open to all by default; a plan-only event has one prize, the one typed in', () => {
+    expect(validatePromo(good, now).event!.requiredPlan).toBeNull();
+    const annual = validatePromo({ ...good, requiredPlan: 'ANNUAL', prize: '999', prizeSubscriber: '1000' }, now).event!;
+    expect(annual).toMatchObject({ requiredPlan: 'ANNUAL', prizeCents: 100000, prizeSubscriberCents: 100000 });
+  });
 
   it("turns the operator's entries into the API's (cents, ISO, null tolerance)", () => {
     const { event } = validatePromo({ ...good, noTolerance: true }, now);
@@ -146,6 +154,41 @@ describe('Promotions tab', () => {
     expect(post.url).toMatch(/\/admin\/promo-events$/);
     expect(post.body).toMatchObject({
       name: 'Nível 0', prizeCents: 25000, prizeSubscriberCents: 50000, minPlayers: 80, maxPlayers: 100, waitMinutes: null,
+    });
+  });
+
+  it('lists a plan-only promotion with its single prize and who may play', async () => {
+    stubFetch(() => ({
+      status: 200,
+      body: [{ ...base, requiredPlan: 'ANNUAL', prizeCents: '100000', prizeSubscriberCents: '100000' }],
+    }));
+    render(<Promotions token="tok" onForbidden={() => {}} />);
+    expect(await screen.findByText('R$ 1.000,00')).toBeInTheDocument();
+    expect(screen.getByText('mínimo 80 · 100 vagas · tolerância 30 min · só plano Anual')).toBeInTheDocument();
+  });
+
+  it('schedules an annual-only one: one prize field, and the confirmation says who may play', async () => {
+    const calls: { method: string; body?: unknown }[] = [];
+    stubFetch((_url, init) => {
+      calls.push({ method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (init?.method === 'POST') return { status: 201, body: base };
+      return { status: 200, body: [] };
+    });
+    let asked = '';
+    vi.stubGlobal('confirm', (q: string) => ((asked = q), true));
+
+    render(<Promotions token="tok" onForbidden={() => {}} />);
+    await screen.findByText('Nenhuma promoção agendada.');
+    await userEvent.selectOptions(screen.getByLabelText('Quem pode jogar'), 'ANNUAL');
+    expect(screen.queryByLabelText('Prêmio')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Prêmio assinante'), { target: { value: '1000' } });
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '2099-11-28T20:00' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Agendar promoção' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(asked).toMatch(/SÓ ASSINANTES DO PLANO ANUAL/);
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({
+      requiredPlan: 'ANNUAL', prizeCents: 100000, prizeSubscriberCents: 100000,
     });
   });
 

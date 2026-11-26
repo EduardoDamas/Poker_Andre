@@ -180,6 +180,9 @@ export interface SubscriptionRequest {
 }
 
 /** A free promotion with one company-funded prize, played as a multi-table bracket. */
+/** A plan a promotion can be limited to (or a longer one). */
+export type RequiredPlan = 'MONTHLY' | 'QUARTERLY' | 'SEMIANNUAL' | 'ANNUAL';
+
 export interface PromoEvent {
   id: string;
   name: string;
@@ -192,6 +195,8 @@ export interface PromoEvent {
   waitMinutes: number | null;
   /** Rehearsal: robots that join at the start; nothing is paid. 0 = a real event. */
   robots: number;
+  /** Only this plan (or a longer one) may join; null = everyone. */
+  requiredPlan: RequiredPlan | null;
   status: 'SCHEDULED' | 'PAID' | 'CANCELLED';
   winnerId: string | null;
   winnerName: string | null;
@@ -227,6 +232,7 @@ export interface NewPromoEvent {
   maxPlayers: number;
   waitMinutes: number | null;
   robots: number;
+  requiredPlan: RequiredPlan | null;
 }
 
 export interface Session {

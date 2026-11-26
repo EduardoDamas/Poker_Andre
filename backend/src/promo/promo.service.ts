@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Prisma, PromoEvent } from '@prisma/client';
+import { Prisma, PromoEvent, Subscription } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService } from '../wallet/ledger.service';
 import { WalletService } from '../wallet/wallet.service';
@@ -25,6 +25,14 @@ export const promoOpensAt = (event: { startsAt: Date }) =>
  * fill one final table of 10. A bigger field would need a semi-final round.
  */
 export const PROMO_MAX_PLAYERS = 100;
+
+/** Plans from shortest to longest: a longer plan meets a shorter requirement. */
+const PLAN_RANK: Record<Subscription, number> = { NONE: 0, MONTHLY: 1, QUARTERLY: 2, SEMIANNUAL: 3, ANNUAL: 4 };
+
+/** "plano Anual" — how a required plan is named to players. */
+export const PLAN_LABEL: Record<Subscription, string> = {
+  NONE: 'sem plano', MONTHLY: 'Mensal', QUARTERLY: 'Trimestral', SEMIANNUAL: 'Semestral', ANNUAL: 'Anual',
+};
 
 /** Lobby/table id of an event's room. */
 export const promoRoomId = (eventId: string) => `promo-${eventId}`;
@@ -92,8 +100,11 @@ export class PromoService {
     maxPlayers?: number;
     waitMinutes?: number | null;
     robots?: number;
+    requiredPlan?: Subscription | null;
   }): Promise<PromoEvent> {
     const { name, startsAt, prizeCents, prizeSubscriberCents } = params;
+    const requiredPlan = params.requiredPlan ?? null;
+    if (requiredPlan === 'NONE') throw new BadRequestException('Escolha um plano ou deixe aberto a todos.');
     const minPlayers = params.minPlayers ?? 2;
     const maxPlayers = params.maxPlayers ?? PROMO_MAX_PLAYERS;
     const waitMinutes = params.waitMinutes === undefined ? 30 : params.waitMinutes;
@@ -123,6 +134,7 @@ export class PromoService {
     return this.prisma.promoEvent.create({
       data: {
         name: name.trim(), startsAt, prizeCents, prizeSubscriberCents, minPlayers, maxPlayers, waitMinutes, robots,
+        requiredPlan,
       },
     });
   }
@@ -162,6 +174,18 @@ export class PromoService {
     const opens = event.startsAt.getTime() - PROMO_OPENS_MINUTES_BEFORE * 60_000;
     const closes = event.startsAt.getTime() + PROMO_CLOSES_HOURS_AFTER * 3_600_000;
     return now.getTime() >= opens && now.getTime() <= closes;
+  }
+
+  /**
+   * May [userId] take a place in [event]? True when the event is open to all,
+   * or the player's plan is the required one (or longer) and still active.
+   * A plan bought but not yet released in the panel does not count.
+   */
+  async meetsRequiredPlan(event: Pick<PromoEvent, 'requiredPlan'>, userId: string, at: Date = new Date()): Promise<boolean> {
+    if (!event.requiredPlan) return true;
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || PLAN_RANK[user.subscription] < PLAN_RANK[event.requiredPlan]) return false;
+    return !user.subscriptionUntil || user.subscriptionUntil.getTime() > at.getTime();
   }
 
   /** The player's effective subscription right now (expired plans don't count). */

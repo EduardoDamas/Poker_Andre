@@ -42,6 +42,7 @@ function serializePromo(
     maxPlayers: e.maxPlayers,
     waitMinutes: e.waitMinutes,
     robots: e.robots,
+    requiredPlan: e.requiredPlan,
     status: e.status,
     winnerId: e.winnerId,
     winnerName: winner?.displayName ?? null,
@@ -227,12 +228,14 @@ export class AdminController {
       maxPlayers: dto.maxPlayers,
       waitMinutes: dto.waitMinutes,
       robots: dto.robots,
+      requiredPlan: dto.requiredPlan,
     });
     await this.audit.record({
       actorId: admin.sub, action: 'promo.create', targetType: 'promoEvent', targetId: event.id,
       metadata: { name: event.name, startsAt: event.startsAt.toISOString(), prizeCents: dto.prizeCents,
         prizeSubscriberCents: dto.prizeSubscriberCents, minPlayers: event.minPlayers,
-        maxPlayers: event.maxPlayers, waitMinutes: event.waitMinutes, robots: event.robots },
+        maxPlayers: event.maxPlayers, waitMinutes: event.waitMinutes, robots: event.robots,
+        requiredPlan: event.requiredPlan },
     });
     return serializePromo(event);
   }

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { TableService } from '../realtime/table.service';
-import { PromoService, promoRoomId } from '../promo/promo.service';
+import { PLAN_LABEL, PromoService, promoRoomId } from '../promo/promo.service';
 import { PromoBrackets } from '../promo/promo-bracket';
 import { promoWhen } from '../promo/promo-format';
 
@@ -65,7 +65,9 @@ export class TablesService {
         const bracket = this.brackets.get(id);
         return {
           id,
-          name: `${event.name} — GRÁTIS · ${promoWhen(event.startsAt)}`,
+          name: event.requiredPlan
+            ? `${event.name} — PLANO ${PLAN_LABEL[event.requiredPlan].toUpperCase()} · ${promoWhen(event.startsAt)}`
+            : `${event.name} — GRÁTIS · ${promoWhen(event.startsAt)}`,
           level: 0,
           entryCents: 0,
           // Places, not seats: the bracket spreads them over up to 10 tables.

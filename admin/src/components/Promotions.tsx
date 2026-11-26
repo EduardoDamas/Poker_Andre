@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { api, ApiError, PromoEvent, NewPromoEvent } from '../api';
+import { api, ApiError, PromoEvent, NewPromoEvent, RequiredPlan } from '../api';
 import { formatBRL } from '../money';
 
 /** The room opens this long before the start (backend PROMO_OPENS_MINUTES_BEFORE). */
@@ -8,6 +8,10 @@ const OPENS_MINUTES_BEFORE = 30;
 const CLOSES_HOURS_AFTER = 3;
 /** 10 tables of up to 10 players → one final table of 10. */
 const MAX_PLACES = 100;
+
+export const PLAN_NAMES: Record<RequiredPlan, string> = {
+  MONTHLY: 'Mensal', QUARTERLY: 'Trimestral', SEMIANNUAL: 'Semestral', ANNUAL: 'Anual',
+};
 
 const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const hhmm = (d: Date) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -44,7 +48,8 @@ export function promoSituation(e: PromoEvent, now = Date.now()): string {
 const rules = (e: PromoEvent) =>
   `mínimo ${e.minPlayers} · ${e.maxPlayers} vagas · ` +
   (e.waitMinutes === null ? 'sem tolerância' : `tolerância ${e.waitMinutes} min`) +
-  (e.robots > 0 ? ` · ENSAIO com ${e.robots} robôs` : '');
+  (e.robots > 0 ? ` · ENSAIO com ${e.robots} robôs` : '') +
+  (e.requiredPlan ? ` · só plano ${PLAN_NAMES[e.requiredPlan]}` : '');
 
 interface Form {
   name: string;
@@ -57,6 +62,8 @@ interface Form {
   noTolerance: boolean;
   rehearsal: boolean;
   robots: string;
+  /** '' = open to everyone. */
+  requiredPlan: '' | RequiredPlan;
 }
 
 const EMPTY: Form = {
@@ -70,6 +77,7 @@ const EMPTY: Form = {
   noTolerance: false,
   rehearsal: false,
   robots: '20',
+  requiredPlan: '',
 };
 
 /**
@@ -83,7 +91,9 @@ const reaisToCents = (v: string) => Math.round(Number(v.replace(',', '.')) * 100
 /** The form, checked here so the operator reads the problem in Portuguese. */
 export function validatePromo(f: Form, now = Date.now()): { event?: NewPromoEvent; error?: string } {
   const start = new Date(f.startsAt);
-  const prizeCents = reaisToCents(f.prize);
+  const requiredPlan = f.requiredPlan || null;
+  // Plan-only: every champion is a subscriber, so there is a single prize.
+  const prizeCents = requiredPlan ? reaisToCents(f.prizeSubscriber) : reaisToCents(f.prize);
   const prizeSubscriberCents = reaisToCents(f.prizeSubscriber);
   const minPlayers = Number(f.minPlayers);
   const maxPlayers = Number(f.maxPlayers);
@@ -114,6 +124,7 @@ export function validatePromo(f: Form, now = Date.now()): { event?: NewPromoEven
       maxPlayers,
       waitMinutes,
       robots,
+      requiredPlan,
     },
   };
 }
@@ -174,7 +185,11 @@ export function Promotions({ token, onForbidden }: { token: string; onForbidden:
           'Não aparece na página de download; no app, só com a sala aberta.\n\n'
         : '') +
       `${event.name} — início ${when(event.startsAt)}\n` +
-      `Prêmio ${formatBRL(event.prizeCents)} · assinante ${formatBRL(event.prizeSubscriberCents)}\n` +
+      (event.requiredPlan
+        ? `SÓ ASSINANTES DO PLANO ${PLAN_NAMES[event.requiredPlan].toUpperCase()} ` +
+          '(o plano precisa estar liberado em Assinaturas para o jogador entrar)\n' +
+          `Prêmio ${formatBRL(event.prizeSubscriberCents)}\n`
+        : `Prêmio ${formatBRL(event.prizeCents)} · assinante ${formatBRL(event.prizeSubscriberCents)}\n`) +
       `Mínimo ${event.minPlayers} · ${event.maxPlayers} vagas · ` +
       (event.waitMinutes === null
         ? 'sem tolerância (espera o mínimo)'
@@ -271,11 +286,23 @@ export function Promotions({ token, onForbidden }: { token: string; onForbidden:
           <input type="datetime-local" value={form.startsAt} onChange={set('startsAt')} aria-label="Início" />
         </label>
         <label>
-          Prêmio (R$)
-          <input inputMode="decimal" value={form.prize} onChange={set('prize')} aria-label="Prêmio" />
+          Quem pode jogar
+          <select value={form.requiredPlan} onChange={set('requiredPlan')} aria-label="Quem pode jogar">
+            <option value="">Todos os jogadores</option>
+            <option value="ANNUAL">Só assinantes do plano Anual</option>
+            <option value="SEMIANNUAL">Só planos Semestral ou Anual</option>
+            <option value="QUARTERLY">Só planos Trimestral ou mais</option>
+            <option value="MONTHLY">Só assinantes (qualquer plano)</option>
+          </select>
         </label>
+        {!form.requiredPlan && (
+          <label>
+            Prêmio (R$)
+            <input inputMode="decimal" value={form.prize} onChange={set('prize')} aria-label="Prêmio" />
+          </label>
+        )}
         <label>
-          Prêmio assinante (R$)
+          {form.requiredPlan ? 'Prêmio (R$)' : 'Prêmio assinante (R$)'}
           <input inputMode="decimal" value={form.prizeSubscriber} onChange={set('prizeSubscriber')} aria-label="Prêmio assinante" />
         </label>
         <label>
@@ -341,7 +368,9 @@ export function Promotions({ token, onForbidden }: { token: string; onForbidden:
                 <td>{e.name}</td>
                 <td>{when(e.startsAt)}</td>
                 <td>
-                  {formatBRL(e.prizeCents)} · assinante {formatBRL(e.prizeSubscriberCents)}
+                  {e.requiredPlan
+                    ? formatBRL(e.prizeSubscriberCents)
+                    : `${formatBRL(e.prizeCents)} · assinante ${formatBRL(e.prizeSubscriberCents)}`}
                 </td>
                 <td>{rules(e)}</td>
                 <td>

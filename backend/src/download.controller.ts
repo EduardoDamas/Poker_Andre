@@ -1,7 +1,7 @@
 import { Controller, Get, Header, NotFoundException } from '@nestjs/common';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { PromoService, promoOpensAt } from './promo/promo.service';
+import { PLAN_LABEL, PromoService, promoOpensAt } from './promo/promo.service';
 import { escapeHtml, promoPrizeLine, promoTime, promoWhen, promoWhenLong } from './promo/promo-format';
 
 /**
@@ -24,13 +24,17 @@ export class DownloadController {
     const event = (await this.promo.announcedEvents()).find((e) => e.robots === 0); // never a rehearsal
     if (!event) return this.lastResultCard();
     const opens = promoTime(promoOpensAt(event));
+    const plan = event.requiredPlan ? PLAN_LABEL[event.requiredPlan] : null;
+    const entry = plan
+      ? `<b>Exclusivo para assinantes do plano ${plan}</b> · sem custo de entrada · ${event.maxPlayers} vagas`
+      : `<b>Entrada grátis</b> · ${event.maxPlayers} vagas`;
     return `
   <section class="promo" id="torneio">
-    <div class="promo-tag">TORNEIO GRÁTIS</div>
+    <div class="promo-tag">${plan ? `TORNEIO PLANO ${plan.toUpperCase()}` : 'TORNEIO GRÁTIS'}</div>
     <h2>${escapeHtml(event.name)}</h2>
     <p class="promo-when">${promoWhenLong(event.startsAt)} (horário de Brasília)</p>
     <ul>
-      <li><b>Entrada grátis</b> · ${event.maxPlayers} vagas</li>
+      <li>${entry}</li>
       <li>${promoPrizeLine(event)}</li>
       <li>A sala abre no app às ${opens}. As vagas são de quem entrar primeiro — mantenha o app aberto até o início.</li>
       <li>Mesas de até 10 jogadores; os vencedores de cada mesa disputam a mesa final.</li>

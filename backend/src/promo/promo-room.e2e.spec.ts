@@ -77,9 +77,13 @@ describe('Promotion bracket (e2e)', () => {
 
   const event = (
     startsInMs: number,
-    opts: { minPlayers?: number; maxPlayers?: number; waitMinutes?: number | null; robots?: number } = {},
+    opts: {
+      minPlayers?: number; maxPlayers?: number; waitMinutes?: number | null; robots?: number;
+      requiredPlan?: 'MONTHLY' | 'ANNUAL';
+    } = {},
   ) =>
     promo.createEvent({
+      requiredPlan: opts.requiredPlan,
       name: 'Nível 0',
       startsAt: new Date(Date.now() + startsInMs),
       prizeCents: BigInt(R250),
@@ -518,6 +522,47 @@ describe('Promotion bracket (e2e)', () => {
     const res = await join(s, roomId);
     expect(res.ok).toBe(false);
     expect(res.error).toMatch(/autoexclusão/i);
+  });
+
+  it('annual-only: refuses no plan, a shorter plan, an expired annual plan; lets an annual subscriber in', async () => {
+    const e = await event(-1000, { requiredPlan: 'ANNUAL', minPlayers: 10 });
+    const roomId = promoRoomId(e.id);
+    const day = 86_400_000;
+    const none = await player();
+    const monthly = await player({ subscription: 'MONTHLY', subscriptionUntil: new Date(Date.now() + 30 * day) });
+    const expired = await player({ subscription: 'ANNUAL', subscriptionUntil: new Date(Date.now() - day) });
+    const annual = await player({ subscription: 'ANNUAL', subscriptionUntil: new Date(Date.now() + 365 * day) });
+
+    for (const p of [none, monthly, expired]) {
+      const res = await join(await connect(p, roomId), roomId);
+      expect(res.ok).toBe(false);
+      expect(res.error).toMatch(/exclusivo para assinantes do plano Anual/);
+    }
+    // A plan asked for but not yet released in the panel does not count either.
+    await prisma.subscriptionRequest.create({ data: { userId: none.userId, plan: 'ANNUAL', amountCents: 1n } });
+    expect((await join(await connect(none, roomId), roomId)).ok).toBe(false);
+
+    const ok = (await join(await connect(annual, roomId), roomId)) as { ok: boolean; position?: number };
+    expect(ok.ok).toBe(true);
+    expect(ok.position).toBe(1); // the refused players never held a place
+  });
+
+  it('a monthly-plan promotion also lets a longer plan in', async () => {
+    const e = await event(-1000, { requiredPlan: 'MONTHLY', minPlayers: 10 });
+    const roomId = promoRoomId(e.id);
+    const annual = await player({ subscription: 'ANNUAL', subscriptionUntil: new Date(Date.now() + 365 * 86_400_000) });
+    expect((await join(await connect(annual, roomId), roomId)).ok).toBe(true);
+  });
+
+  it('annual-only: the lobby and /baixar say so instead of "GRÁTIS"', async () => {
+    const e = await event(60 * 60_000, { requiredPlan: 'ANNUAL' });
+    const { token } = await player();
+    const room = (await lobby(token)).find((r) => r.id === promoRoomId(e.id));
+    expect(room?.name).toMatch(/^Nível 0 — PLANO ANUAL · \S{3} \d\d\/\d\d \d\d:\d\d$/);
+    const page = (await request(app.getHttpServer()).get('/baixar').expect(200)).text;
+    expect(page).toContain('TORNEIO PLANO ANUAL');
+    expect(page).toContain('Exclusivo para assinantes do plano Anual');
+    expect(page).not.toContain('TORNEIO GRÁTIS');
   });
 
   it('an unknown promotion id is refused, not turned into a practice table', async () => {

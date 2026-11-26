@@ -18,7 +18,7 @@ import { isBlocked } from '../auth/user-status';
 import { PlayerLimitService } from '../responsible/player-limit.service';
 import { MultiTableTournamentManager, SubTableRunner } from '../tournament/multi-table-manager';
 import { MttTable, SEATS_PER_TABLE } from '../tournament/multi-table';
-import { PromoService, promoEventIdOf, promoOpensAt } from '../promo/promo.service';
+import { PLAN_LABEL, PromoService, promoEventIdOf, promoOpensAt } from '../promo/promo.service';
 import { promoTime, promoWhenLong } from '../promo/promo-format';
 import { PromoBracket, PromoBrackets } from '../promo/promo-bracket';
 import { Subscription } from '../tournament/subscription';
@@ -418,6 +418,15 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect, On
         return {
           ok: false,
           error: 'O torneio foi interrompido por uma falha técnica. Aguarde as instruções da organização.',
+        };
+      }
+      if (!(await this.promo.meetsRequiredPlan(event, userId))) {
+        const plan = PLAN_LABEL[event.requiredPlan!];
+        return {
+          ok: false,
+          error:
+            `Este torneio é exclusivo para assinantes do plano ${plan}. ` +
+            `Assine o plano ${plan} em Assinaturas; depois que a assinatura for liberada, você já pode entrar.`,
         };
       }
       const bracket = this.brackets.getOrCreate({

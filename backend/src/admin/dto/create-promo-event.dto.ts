@@ -1,4 +1,4 @@
-import { IsDateString, IsInt, IsOptional, IsString, Length, Max, Min, ValidateIf } from 'class-validator';
+import { IsDateString, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateIf } from 'class-validator';
 
 export class ReschedulePromoEventDto {
   /** The new start (ISO 8601). The room opens right away if within 30 minutes. */
@@ -59,4 +59,13 @@ export class CreatePromoEventDto {
   @Min(0)
   @Max(99)
   robots?: number;
+
+  /**
+   * Only players with this plan (or a longer one), active and released, may
+   * join. Absent or null = open to everyone.
+   */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsIn(['MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'])
+  requiredPlan?: 'MONTHLY' | 'QUARTERLY' | 'SEMIANNUAL' | 'ANNUAL' | null;
 }

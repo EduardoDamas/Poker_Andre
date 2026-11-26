@@ -1,0 +1,58 @@
+# Runs the backend (jest, against a real Postgres) and admin panel (vitest) test
+# suites on GitHub. The dev machine can't run the backend suite while Astrill's
+# Winsock add-on is installed (Prisma's engine crashes there — docs/HANDOFF.md §8).
+# Runs on every push that touches backend/ or admin/, or by hand.
+name: Test backend and panel
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'admin/**', '.github/workflows/test-backend.yml']
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        # The throwaway local test credentials from src/test-utils/test-db.ts.
+        env:
+          POSTGRES_USER: capa
+          POSTGRES_PASSWORD: capa_dev_password
+          POSTGRES_DB: postgres
+        ports: ['5434:5432']
+        options: >-
+          --health-cmd "pg_isready -U capa" --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npx jest --testTimeout=240000
+
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx vitest run
