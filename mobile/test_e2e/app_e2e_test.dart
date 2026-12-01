@@ -485,6 +485,63 @@ void main() {
     });
   });
 
+  group('promotion — annual plan only', () {
+    // The welcome tournament (client, 2026-11-26): only annual subscribers,
+    // one prize, as the panel sends it (prize = subscriber prize).
+    test('no plan, monthly, expired annual and an unreleased request are refused; annual subscribers play it', () async {
+      Future<void> grant(Player p, String plan, Duration left) =>
+          admin('POST', '/admin/users/${p.id}/subscription', {
+            'subscription': plan,
+            'untilMs': DateTime.now().add(left).millisecondsSinceEpoch,
+          });
+
+      final annual = await players(3);
+      for (final p in annual) {
+        await grant(p, 'ANNUAL', const Duration(days: 365));
+      }
+      final noPlan = await newPlayer();
+      final monthly = await newPlayer();
+      await grant(monthly, 'MONTHLY', const Duration(days: 30));
+      final expired = await newPlayer();
+      await grant(expired, 'ANNUAL', const Duration(days: -1));
+      final pending = await newPlayer();
+      await payments.requestSubscription(pending.token, 'ANNUAL'); // not released in the panel
+
+      final e = await admin('POST', '/admin/promo-events', {
+        'name': 'E2E Boas-vindas',
+        'startsAt': DateTime.now().add(const Duration(seconds: 8)).toUtc().toIso8601String(),
+        'prizeCents': 100000,
+        'prizeSubscriberCents': 100000,
+        'minPlayers': 3,
+        'maxPlayers': 80,
+        'waitMinutes': 30,
+        'requiredPlan': 'ANNUAL',
+      });
+      final roomId = 'promo-${e['id']}';
+
+      final lobby = await tables.fetchTables(noPlan.token);
+      expect(lobby.firstWhere((t) => t.id == roomId).name, startsWith('E2E Boas-vindas — PLANO ANUAL · '));
+
+      for (final p in [noPlan, monthly, expired, pending]) {
+        final seat = Seat(p, roomId);
+        final s = await seat.until((s) => s.status == ConnStatus.error);
+        expect(s.error, contains('exclusivo para assinantes do plano Anual'), reason: p.phone);
+        await seat.close();
+      }
+
+      final seats = annual.map((p) => Seat(p, roomId)).toList();
+      await Future.wait(seats.map((s) => s.until(isOver)));
+      final champ = seats.singleWhere((s) => s.saw(isChampion));
+      expect(await auth.fetchBalance(champ.player.token), 100000);
+      for (final s in seats.where((s) => s != champ)) {
+        expect(await auth.fetchBalance(s.player.token), 0);
+      }
+      final done = await event(roomId);
+      expect(done['requiredPlan'], 'ANNUAL');
+      await closeAll(seats);
+    });
+  });
+
   group('rehearsal', () {
     test('one phone and 25 robots play every stage; nothing is paid', () async {
       final p = await newPlayer();

@@ -108,4 +108,9 @@ describe('Download page (e2e)', () => {
     const res = await request(app.getHttpServer()).get('/download').expect(200);
     expect(res.text).toContain('TORNEIO GRÁTIS');
   });
+
+  it('the bare site address opens the download page', async () => {
+    const res = await request(app.getHttpServer()).get('/').expect(302);
+    expect(res.headers.location).toBe('/baixar');
+  });
 });

@@ -1,4 +1,4 @@
-import { Controller, Get, Header, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Header, NotFoundException, Redirect } from '@nestjs/common';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { PLAN_LABEL, PromoService, promoOpensAt } from './promo/promo.service';
@@ -67,6 +67,11 @@ export class DownloadController {
   private async render(): Promise<string> {
     return this.page().replace('<!--PROMO-->', await this.promoCard());
   }
+
+  /** The bare site address (people trim the link when sharing it) opens the download page. */
+  @Get()
+  @Redirect('/baixar', 302)
+  root(): void {}
 
   @Get('baixar')
   @Header('Content-Type', 'text/html; charset=utf-8')
