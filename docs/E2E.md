@@ -6,7 +6,15 @@
 Socket.IO, and asserts on what the app would show (`GameSnapshot`). No emulator needed.
 A TCP relay inside the test cuts some phones' connections to simulate network loss.
 
-## Run it (≈3 min)
+## Run it on GitHub (≈4 min, no local setup)
+
+Actions → **End-to-end test** → Run workflow (`.github/workflows/e2e.yml`), or the API:
+`POST /repos/EduardoDamas/Poker_Andre/actions/workflows/e2e.yml/dispatches {"ref":"main"}`.
+It starts Postgres + the backend with the short timings below and runs the test against it —
+never against production. Use this while Astrill is installed (the backend can't run locally,
+HANDOFF §8). Last run: 2026-12-01, all 10 scenarios passed (run 46541779436).
+
+## Run it locally (≈3 min)
 
 ```bash
 # 1. a server with short timings (local DB from backend/.env; ADMIN_OPEN=1 so the test can act as the organizer)
