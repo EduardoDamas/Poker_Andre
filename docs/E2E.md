@@ -12,7 +12,7 @@ Actions → **End-to-end test** → Run workflow (`.github/workflows/e2e.yml`), 
 `POST /repos/EduardoDamas/Poker_Andre/actions/workflows/e2e.yml/dispatches {"ref":"main"}`.
 It starts Postgres + the backend with the short timings below and runs the test against it —
 never against production. Use this while Astrill is installed (the backend can't run locally,
-HANDOFF §8). Last run: 2026-12-01, all 10 scenarios passed (run 46541779436).
+HANDOFF §8). Last run: 2026-12-01, all 11 scenarios passed.
 
 ## Run it locally (≈3 min)
 
@@ -27,7 +27,7 @@ cd mobile && flutter test test_e2e/app_e2e_test.dart --dart-define=E2E_API=http:
 ```
 Do not run the backend jest suite at the same time: it truncates the same database.
 
-## What it covers (10 scenarios)
+## What it covers (11 scenarios)
 
 | Scenario | Checks |
 |---|---|
@@ -38,6 +38,8 @@ Do not run the backend jest suite at the same time: it truncates the same databa
 | Things go wrong | AFK phone (clock plays for it), 1-s network drop (reconnects, keeps its seat), drop longer than the grace (told it is out; "Reconectando…" meanwhile), quitting mid-tournament — it still ends with one champion |
 | Self-exclusion | refused |
 | Subscribers | subscribed at the start → R$500; plan bought in the app before the start and released after it → R$500 |
+| Annual plan only | welcome tournament: no plan, monthly, expired annual, unreleased request → refused ("exclusivo para assinantes do plano Anual"); lobby says PLANO ANUAL; 3 annual subscribers play, champion paid R| Subscribers | subscribed at the start → R$500; plan bought in the app before the start and released after it → R$500 |
+000, others nothing |
 | Rehearsal | 1 phone + 25 robots, 4 tables → final; nothing paid |
 | Paid rooms | deposit → confirmed in the panel → Nível 1 heads-up → winner paid, loser −R$20 |
 
