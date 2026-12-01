@@ -1,0 +1,70 @@
+# End-to-end test of the app (docs/E2E.md): the app's own client code
+# (mobile/test_e2e/app_e2e_test.dart) against a real backend + Postgres, with
+# short game timings. Runs on GitHub because the dev machine can't run the
+# backend while Astrill's Winsock add-on is installed (docs/HANDOFF.md §8).
+# Started by hand only (Actions → End-to-end test → Run workflow, or the API).
+name: End-to-end test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        # Throwaway credentials, same as the backend test workflow.
+        env:
+          POSTGRES_USER: capa
+          POSTGRES_PASSWORD: capa_dev_password
+          POSTGRES_DB: capa_contest
+        ports: ['5434:5432']
+        options: >-
+          --health-cmd "pg_isready -U capa" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://capa:capa_dev_password@localhost:5434/capa_contest?schema=public
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.7
+          channel: stable
+          cache: true
+
+      - name: Build backend and migrate
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run build
+
+      - name: Start server (short timings, open panel)
+        working-directory: backend
+        run: |
+          PORT=3300 ADMIN_OPEN=1 JWT_SECRET=e2e-only-secret \
+          TOURNAMENT_HAND_DELAY_MS=150 BRACKET_ROUND_DELAY_MS=500 \
+          TURN_TIMEOUT_MS=2500 TOURNAMENT_DISCONNECT_GRACE_MS=3000 ROBOT_DELAY_MS=30 \
+          nohup node dist/main.js > ../server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:3300/health && exit 0
+            sleep 1
+          done
+          cat ../server.log; exit 1
+
+      - name: App end-to-end test
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter test test_e2e/app_e2e_test.dart --dart-define=E2E_API=http://127.0.0.1:3300 --reporter expanded
+
+      - name: Server log
+        if: always()
+        run: tail -n 300 server.log
