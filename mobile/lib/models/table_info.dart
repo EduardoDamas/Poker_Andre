@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// A joinable Poker room shown in the lobby.
 class TableInfo {
   final String id;
@@ -27,7 +29,7 @@ class TableInfo {
 
   /// Entry fee formatted as Brazilian currency, e.g. "R$ 20,00".
   String get entryLabel {
-    if (entryCents == 0) return 'Grátis'; // promotion room
+    if (entryCents == 0) return tr('Grátis', 'Free', 'Gratis'); // promotion room
     final reais = (entryCents / 100).toStringAsFixed(2).replaceAll('.', ',');
     return 'R\$ $reais';
   }

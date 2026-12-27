@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api/auth_api.dart';
 import '../api/payments_api.dart';
 import '../format.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import '../util/payment_link.dart';
 import '../widgets/premium.dart';
@@ -89,12 +90,12 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
       final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       if (!ok && mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Não foi possível abrir o pagamento.')));
+            .showSnackBar(SnackBar(content: Text(tr('Não foi possível abrir o pagamento.', 'Could not open the payment.', 'No se pudo abrir el pago.'))));
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Não foi possível abrir o pagamento.')));
+            .showSnackBar(SnackBar(content: Text(tr('Não foi possível abrir o pagamento.', 'Could not open the payment.', 'No se pudo abrir el pago.'))));
       }
     }
   }
@@ -113,16 +114,20 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
             child: Row(children: [
-              Text('Inscrição — Nível $level', style: Brand.h3),
+              Text(tr('Inscrição — Nível $level', 'Registration — Level $level', 'Inscripción — Nivel $level'),
+                  style: Brand.h3),
               const Spacer(),
-              Text(_subscriber ? 'Assinante' : 'Não assinante',
+              Text(
+                  _subscriber
+                      ? tr('Assinante', 'Subscriber', 'Suscriptor')
+                      : tr('Não assinante', 'Not a subscriber', 'No suscriptor'),
                   style: Brand.micro.copyWith(color: Brand.gold)),
             ]),
           ),
           if (card != null)
             ListTile(
               leading: const Icon(Icons.credit_card, color: Brand.gold),
-              title: const Text('Pagar com cartão'),
+              title: Text(tr('Pagar com cartão', 'Pay by card', 'Pagar con tarjeta')),
               trailing: Text(brl(card.amountCents), style: Brand.label.copyWith(color: Brand.gold)),
               onTap: () {
                 Navigator.pop(ctx);
@@ -156,16 +161,23 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
       _busyPlan = null;
     });
 
-    const explanation = 'Depois de concluir o pagamento, seu plano é liberado assim que confirmarmos '
-        'o recebimento. Você verá o desconto nas inscrições assim que isso acontecer.';
+    final explanation = tr(
+        'Depois de concluir o pagamento, seu plano é liberado assim que confirmarmos '
+            'o recebimento. Você verá o desconto nas inscrições assim que isso acontecer.',
+        'After you complete the payment, your plan is activated as soon as we confirm '
+            'receipt. You will then see the discount on registrations.',
+        'Después de completar el pago, tu plan se activa en cuanto confirmemos '
+            'la recepción. Entonces verás el descuento en las inscripciones.');
     // In the browser the checkout opens from a tap in its own dialog (iPhone
     // Safari blocks it otherwise), which also carries the explanation.
     if (req.url.isNotEmpty && paymentsInBrowser) {
       final ok = await openPaymentPage(context, req.url,
-          title: 'Assinatura ${_planName(plan.plan)}', message: explanation);
+          title: tr('Assinatura ${_planName(plan.plan)}', 'Subscription ${_planName(plan.plan)}',
+              'Suscripción ${_planName(plan.plan)}'),
+          message: explanation);
       if (!ok && mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Não foi possível abrir o pagamento.')));
+            .showSnackBar(SnackBar(content: Text(tr('Não foi possível abrir o pagamento.', 'Could not open the payment.', 'No se pudo abrir el pago.'))));
       }
       return;
     }
@@ -177,13 +189,16 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: Brand.surface,
-          title: Text('Assinatura ${_planName(plan.plan)}', style: Brand.h3),
+          title: Text(
+              tr('Assinatura ${_planName(plan.plan)}', 'Subscription ${_planName(plan.plan)}',
+                  'Suscripción ${_planName(plan.plan)}'),
+              style: Brand.h3),
           content: Text(
             explanation,
             style: Brand.body,
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Entendi')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Entendi', 'Got it', 'Entendido'))),
           ],
         ),
       );
@@ -196,13 +211,13 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
   String _planName(String plan) {
     switch (plan) {
       case 'MONTHLY':
-        return 'Mensal';
+        return tr('Mensal', 'Monthly', 'Mensual');
       case 'QUARTERLY':
-        return 'Trimestral';
+        return tr('Trimestral', 'Quarterly', 'Trimestral');
       case 'SEMIANNUAL':
-        return 'Semestral';
+        return tr('Semestral', 'Semiannual', 'Semestral');
       case 'ANNUAL':
-        return 'Anual';
+        return tr('Anual', 'Annual', 'Anual');
       default:
         return plan;
     }
@@ -211,7 +226,7 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Torneios')),
+      appBar: AppBar(title: Text(tr('Torneios', 'Tournaments', 'Torneos'))),
       body: Container(
         decoration: const BoxDecoration(
           gradient: Brand.obsidianGrad,
@@ -236,14 +251,14 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
                       Text(_error!, style: const TextStyle(color: Brand.danger)),
                     ],
                     const SizedBox(height: 24),
-                    const SectionHeader('Salas de Torneio'),
+                    SectionHeader(tr('Salas de Torneio', 'Tournament Rooms', 'Salas de Torneo')),
                     const SizedBox(height: 12),
                     for (final level in _levels) ...[
                       _levelCard(level),
                       const SizedBox(height: 12),
                     ],
                     const SizedBox(height: 12),
-                    const SectionHeader('Assinaturas'),
+                    SectionHeader(tr('Assinaturas', 'Subscriptions', 'Suscripciones')),
                     const SizedBox(height: 12),
                     _subsIntro(),
                     const SizedBox(height: 12),
@@ -271,16 +286,24 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
           Row(children: [
             const Icon(Icons.emoji_events, color: Brand.gold, size: 26),
             const SizedBox(width: 10),
-            Text('Torneios CAPA', style: Brand.h2),
+            Text(tr('Torneios CAPA', 'CAPA Tournaments', 'Torneos CAPA'), style: Brand.h2),
           ]),
           const SizedBox(height: 10),
-          Text('Escolha o nível da sala e pague a inscrição com cartão. '
-              'O vencedor recebe o prêmio conforme a ocupação da sala.', style: Brand.body),
+          Text(
+              tr(
+                  'Escolha o nível da sala e pague a inscrição com cartão. '
+                      'O vencedor recebe o prêmio conforme a ocupação da sala.',
+                  'Choose the room level and pay the registration by card. '
+                      'The winner gets a prize based on how full the room is.',
+                  'Elige el nivel de la sala y paga la inscripción con tarjeta. '
+                      'El ganador recibe el premio según la ocupación de la sala.'),
+              style: Brand.body),
         ]),
       );
 
   Widget _levelCard(int level) {
     final card = _entryFor(level, 'card');
+    final price = card != null ? brl(card.amountCents) : '--';
     return GlassCard(
       onTap: () => _chooseMethod(level),
       padding: const EdgeInsets.all(14),
@@ -289,9 +312,11 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Nível $level', style: Brand.h3),
+            Text(tr('Nível $level', 'Level $level', 'Nivel $level'), style: Brand.h3),
             const SizedBox(height: 3),
-            Text('Entrada ${card != null ? brl(card.amountCents) : '--'} (cartão)', style: Brand.caption),
+            Text(
+                tr('Entrada $price (cartão)', 'Entry $price (card)', 'Entrada $price (tarjeta)'),
+                style: Brand.caption),
           ]),
         ),
         const Icon(Icons.chevron_right, color: Brand.textTer),
@@ -301,13 +326,21 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
 
   Widget _subsIntro() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          'Assinantes pagam entrada com desconto e recebem uma fração maior do '
-          'prêmio (Não assinante 25% · Mensal 30% · Trimestral 50% · Semestral 75% · Anual 100%).',
+          tr(
+              'Assinantes pagam entrada com desconto e recebem uma fração maior do '
+                  'prêmio (Não assinante 25% · Mensal 30% · Trimestral 50% · Semestral 75% · Anual 100%).',
+              'Subscribers pay a discounted entry and get a larger share of the '
+                  'prize (Non-subscriber 25% · Monthly 30% · Quarterly 50% · Semiannual 75% · Annual 100%).',
+              'Los suscriptores pagan la entrada con descuento y reciben una parte mayor del '
+                  'premio (No suscriptor 25% · Mensual 30% · Trimestral 50% · Semestral 75% · Anual 100%).'),
           style: Brand.caption,
         ),
         const SizedBox(height: 6),
         Text(
-          'Toque no plano para assinar com cartão. O plano é liberado após a confirmação do pagamento.',
+          tr(
+              'Toque no plano para assinar com cartão. O plano é liberado após a confirmação do pagamento.',
+              'Tap a plan to subscribe by card. The plan is activated once the payment is confirmed.',
+              'Toca un plan para suscribirte con tarjeta. El plan se activa tras confirmar el pago.'),
           style: Brand.micro,
         ),
       ]);
@@ -325,7 +358,10 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
             Text(_planName(p.plan), style: Brand.h3),
             if (pending) ...[
               const SizedBox(height: 3),
-              Text('Aguardando confirmação do pagamento', style: Brand.micro.copyWith(color: Brand.gold)),
+              Text(
+                  tr('Aguardando confirmação do pagamento', 'Awaiting payment confirmation',
+                      'Esperando confirmación del pago'),
+                  style: Brand.micro.copyWith(color: Brand.gold)),
             ],
           ]),
         ),
@@ -337,7 +373,7 @@ class _TournamentsScreenState extends State<TournamentsScreen> {
         else
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Text(brl(p.cardPriceCents), style: Brand.label.copyWith(color: Brand.gold)),
-            Text('no cartão', style: Brand.micro),
+            Text(tr('no cartão', 'by card', 'con tarjeta'), style: Brand.micro),
           ]),
       ]),
     );

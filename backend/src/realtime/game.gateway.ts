@@ -1,4 +1,4 @@
-import { Logger, OnModuleDestroy } from '@nestjs/common';
+import { Logger, OnModuleDestroy, UseInterceptors } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
@@ -24,6 +24,8 @@ import { PromoBracket, PromoBrackets } from '../promo/promo-bracket';
 import { Subscription } from '../tournament/subscription';
 import { EMOTES, emoteCooldownMs } from './emotes';
 import { referralStartingStack } from '../referral/referral';
+import { translate } from '../i18n/i18n';
+import { LangAckInterceptor, socketLang } from '../i18n/lang-ack.interceptor';
 
 const room = (tableId: string) => `table:${tableId}`;
 
@@ -61,6 +63,8 @@ const disconnectGrace = () => Number(process.env.TOURNAMENT_DISCONNECT_GRACE_MS 
  * Unauthenticated sockets are disconnected immediately.
  */
 @WebSocketGateway({ cors: { origin: '*' } })
+// Refusals in the player's language (lang from the app's handshake).
+@UseInterceptors(LangAckInterceptor)
 export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
   private readonly logger = new Logger('GameGateway');
 
@@ -183,7 +187,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect, On
   }
 
   private reject(client: Socket, message: string): void {
-    client.emit('unauthorized', { message });
+    client.emit('unauthorized', { message: translate(message, socketLang(client)) });
     client.disconnect(true);
   }
 

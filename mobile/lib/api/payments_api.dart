@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config.dart';
+import '../l10n/l10n.dart';
 import 'auth_api.dart' show AuthException;
 
 /// A tournament entry checkout option (InfinitePay link + amount).
@@ -78,15 +79,15 @@ class PaymentsApi {
 
   PaymentsApi({String? baseUrl, http.Client? client})
       : baseUrl = baseUrl ?? AppConfig.apiBase,
-        _client = client ?? http.Client();
+        _client = client ?? LangClient();
 
   Map<String, String> _auth(String token) => {'Authorization': 'Bearer $token'};
 
   /// All tournament entry options (every level × subscriber × method).
   Future<List<EntryLink>> fetchEntries(String token) async {
     final res = await _client.get(Uri.parse('$baseUrl/payments/tournament-entries'), headers: _auth(token));
-    if (res.statusCode == 401) throw AuthException('Sessão expirada. Entre novamente.');
-    if (res.statusCode != 200) throw AuthException('Não foi possível carregar os torneios.');
+    if (res.statusCode == 401) throw AuthException(tr('Sessão expirada. Entre novamente.', 'Session expired. Please log in again.', 'Sesión expirada. Inicia sesión de nuevo.'));
+    if (res.statusCode != 200) throw AuthException(tr('Não foi possível carregar os torneios.', 'Could not load the tournaments.', 'No se pudieron cargar los torneos.'));
     final list = jsonDecode(res.body) as List<dynamic>;
     return list.map((e) => EntryLink.fromJson(e as Map<String, dynamic>)).toList();
   }
@@ -94,8 +95,8 @@ class PaymentsApi {
   /// The purchasable subscription plans and their prices.
   Future<List<SubscriptionPlan>> fetchSubscriptions(String token) async {
     final res = await _client.get(Uri.parse('$baseUrl/payments/subscriptions'), headers: _auth(token));
-    if (res.statusCode == 401) throw AuthException('Sessão expirada. Entre novamente.');
-    if (res.statusCode != 200) throw AuthException('Não foi possível carregar as assinaturas.');
+    if (res.statusCode == 401) throw AuthException(tr('Sessão expirada. Entre novamente.', 'Session expired. Please log in again.', 'Sesión expirada. Inicia sesión de nuevo.'));
+    if (res.statusCode != 200) throw AuthException(tr('Não foi possível carregar as assinaturas.', 'Could not load the subscriptions.', 'No se pudieron cargar las suscripciones.'));
     final list = jsonDecode(res.body) as List<dynamic>;
     return list.map((e) => SubscriptionPlan.fromJson(e as Map<String, dynamic>)).toList();
   }
@@ -107,9 +108,9 @@ class PaymentsApi {
       headers: {..._auth(token), 'Content-Type': 'application/json'},
       body: jsonEncode({'plan': plan}),
     );
-    if (res.statusCode == 401) throw AuthException('Sessão expirada. Entre novamente.');
+    if (res.statusCode == 401) throw AuthException(tr('Sessão expirada. Entre novamente.', 'Session expired. Please log in again.', 'Sesión expirada. Inicia sesión de nuevo.'));
     if (res.statusCode != 200 && res.statusCode != 201) {
-      throw AuthException('Não foi possível iniciar a assinatura.');
+      throw AuthException(tr('Não foi possível iniciar a assinatura.', 'Could not start the subscription.', 'No se pudo iniciar la suscripción.'));
     }
     return SubscriptionRequestResult.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
@@ -120,8 +121,8 @@ class PaymentsApi {
       Uri.parse('$baseUrl/payments/subscription-requests'),
       headers: _auth(token),
     );
-    if (res.statusCode == 401) throw AuthException('Sessão expirada. Entre novamente.');
-    if (res.statusCode != 200) throw AuthException('Não foi possível carregar suas assinaturas.');
+    if (res.statusCode == 401) throw AuthException(tr('Sessão expirada. Entre novamente.', 'Session expired. Please log in again.', 'Sesión expirada. Inicia sesión de nuevo.'));
+    if (res.statusCode != 200) throw AuthException(tr('Não foi possível carregar suas assinaturas.', 'Could not load your subscriptions.', 'No se pudieron cargar tus suscripciones.'));
     final list = jsonDecode(res.body) as List<dynamic>;
     return list
         .map((e) => SubscriptionRequestResult.fromJson(e as Map<String, dynamic>))

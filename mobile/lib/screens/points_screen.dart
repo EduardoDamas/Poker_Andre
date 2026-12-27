@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../api/auth_api.dart' show AuthSession;
 import '../api/points_api.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets/lucky_wheel.dart';
 import '../widgets/premium.dart';
@@ -62,18 +63,22 @@ class _PointsScreenState extends State<PointsScreen> {
     if (s == null || p == null) return;
     final direction = _paidToFree ? 'PAID_TO_FREE' : 'FREE_TO_PAID';
     final summary = _paidToFree
-        ? '${_fmt(p.input)} pontos pagos → ${_fmt(p.output)} pontos grátis'
-        : '${_fmt(p.input)} pontos grátis → ${_fmt(p.output)} pontos pagos';
+        ? tr('${_fmt(p.input)} pontos pagos → ${_fmt(p.output)} pontos grátis',
+            '${_fmt(p.input)} paid points → ${_fmt(p.output)} free points',
+            '${_fmt(p.input)} puntos pagados → ${_fmt(p.output)} puntos gratis')
+        : tr('${_fmt(p.input)} pontos grátis → ${_fmt(p.output)} pontos pagos',
+            '${_fmt(p.input)} free points → ${_fmt(p.output)} paid points',
+            '${_fmt(p.input)} puntos gratis → ${_fmt(p.output)} puntos pagados');
 
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Brand.surface,
-        title: Text('Confirmar conversão', style: Brand.h3),
+        title: Text(tr('Confirmar conversão', 'Confirm conversion', 'Confirmar conversión'), style: Brand.h3),
         content: Text(summary, style: Brand.body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Converter')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancelar', 'Cancel', 'Cancelar'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Converter', 'Convert', 'Convertir'))),
         ],
       ),
     );
@@ -84,7 +89,7 @@ class _PointsScreenState extends State<PointsScreen> {
       await widget.api.convert(widget.session.accessToken, direction, p.input);
       _amount.clear();
       await _load();
-      _toast('Conversão concluída!');
+      _toast(tr('Conversão concluída!', 'Conversion complete!', '¡Conversión completada!'));
     } catch (e) {
       _toast('$e'.replaceFirst('Exception: ', ''));
     } finally {
@@ -109,7 +114,7 @@ class _PointsScreenState extends State<PointsScreen> {
   Widget build(BuildContext context) {
     final s = _status;
     return Scaffold(
-      appBar: AppBar(title: const Text('Pontos')),
+      appBar: AppBar(title: Text(tr('Pontos', 'Points', 'Puntos'))),
       body: Container(
         decoration: const BoxDecoration(gradient: Brand.obsidianGrad),
         child: s == null
@@ -126,16 +131,19 @@ class _PointsScreenState extends State<PointsScreen> {
                     // ── Balances ──
                     Row(children: [
                       Expanded(
-                          child: _balanceCard('Pontos grátis', _fmt(s.freePoints),
+                          child: _balanceCard(tr('Pontos grátis', 'Free points', 'Puntos gratis'), _fmt(s.freePoints),
                               Icons.stars_outlined, Brand.crimson)),
                       const SizedBox(width: 12),
                       Expanded(
-                          child: _balanceCard('Pontos pagos', _fmt(s.paidPoints),
+                          child: _balanceCard(tr('Pontos pagos', 'Paid points', 'Puntos pagados'), _fmt(s.paidPoints),
                               Icons.workspace_premium, Brand.gold)),
                     ]),
                     const SizedBox(height: 8),
                     Center(
-                        child: Text('1 ponto pago = ${_fmt(s.conversionRate)} pontos grátis',
+                        child: Text(
+                            tr('1 ponto pago = ${_fmt(s.conversionRate)} pontos grátis',
+                                '1 paid point = ${_fmt(s.conversionRate)} free points',
+                                '1 punto pagado = ${_fmt(s.conversionRate)} puntos gratis'),
                             style: Brand.micro)),
                     const SizedBox(height: 20),
 
@@ -146,17 +154,24 @@ class _PointsScreenState extends State<PointsScreen> {
                         Row(children: [
                           const Icon(Icons.casino_outlined, color: Brand.gold),
                           const SizedBox(width: 8),
-                          Text('Roleta diária', style: Brand.h3),
+                          Text(tr('Roleta diária', 'Daily wheel', 'Ruleta diaria'), style: Brand.h3),
                           const Spacer(),
                           if (!s.canSpinToday && s.todaySpin != null)
                             Text(
                                 s.todaySpin!.paidPoints > 0
-                                    ? 'Hoje: +${s.todaySpin!.paidPoints} pagos'
-                                    : 'Hoje: +${_fmt(s.todaySpin!.freePoints)} grátis',
+                                    ? tr('Hoje: +${s.todaySpin!.paidPoints} pagos',
+                                        'Today: +${s.todaySpin!.paidPoints} paid',
+                                        'Hoy: +${s.todaySpin!.paidPoints} pagados')
+                                    : tr('Hoje: +${_fmt(s.todaySpin!.freePoints)} grátis',
+                                        'Today: +${_fmt(s.todaySpin!.freePoints)} free',
+                                        'Hoy: +${_fmt(s.todaySpin!.freePoints)} gratis'),
                                 style: Brand.micro.copyWith(color: Brand.champagne)),
                         ]),
                         const SizedBox(height: 10),
-                        Text('Sequência atual: ${s.streakDays} dia(s)', style: Brand.caption),
+                        Text(
+                            tr('Sequência atual: ${s.streakDays} dia(s)', 'Current streak: ${s.streakDays} day(s)',
+                                'Racha actual: ${s.streakDays} día(s)'),
+                            style: Brand.caption),
                         if (s.nextMilestone != null) ...[
                           const SizedBox(height: 8),
                           ClipRRect(
@@ -170,14 +185,15 @@ class _PointsScreenState extends State<PointsScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Próxima recompensa: ${s.nextMilestone!.days} dias → '
-                            '${s.nextMilestone!.paidPoints > 0 ? '${_fmt(s.nextMilestone!.paidPoints)} pontos pagos' : '${_fmt(s.nextMilestone!.freePoints)} pontos grátis'}',
+                            _nextReward(s.nextMilestone!),
                             style: Brand.micro,
                           ),
                         ],
                         const SizedBox(height: 12),
                         GradientButton(
-                          s.canSpinToday ? 'Girar a roleta de hoje' : 'Volte amanhã',
+                          s.canSpinToday
+                              ? tr('Girar a roleta de hoje', 'Spin today’s wheel', 'Girar la ruleta de hoy')
+                              : tr('Volte amanhã', 'Come back tomorrow', 'Vuelve mañana'),
                           icon: Icons.casino,
                           variant: s.canSpinToday ? BtnVariant.crimson : BtnVariant.glass,
                           onPressed: s.canSpinToday ? _openWheel : null,
@@ -193,13 +209,17 @@ class _PointsScreenState extends State<PointsScreen> {
                         Row(children: [
                           const Icon(Icons.swap_horiz, color: Brand.gold),
                           const SizedBox(width: 8),
-                          Text('Converter pontos', style: Brand.h3),
+                          Text(tr('Converter pontos', 'Convert points', 'Convertir puntos'), style: Brand.h3),
                         ]),
                         const SizedBox(height: 12),
                         SegmentedButton<bool>(
-                          segments: const [
-                            ButtonSegment(value: true, label: Text('Pagos → Grátis')),
-                            ButtonSegment(value: false, label: Text('Grátis → Pagos')),
+                          segments: [
+                            ButtonSegment(
+                                value: true,
+                                label: Text(tr('Pagos → Grátis', 'Paid → Free', 'Pagados → Gratis'))),
+                            ButtonSegment(
+                                value: false,
+                                label: Text(tr('Grátis → Pagos', 'Free → Paid', 'Gratis → Pagados'))),
                           ],
                           selected: {_paidToFree},
                           onSelectionChanged: (v) => setState(() => _paidToFree = v.first),
@@ -213,22 +233,30 @@ class _PointsScreenState extends State<PointsScreen> {
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
                             labelText: _paidToFree
-                                ? 'Quantidade de pontos pagos'
-                                : 'Quantidade de pontos grátis (múltiplo de ${_fmt(s.conversionRate)})',
+                                ? tr('Quantidade de pontos pagos', 'Amount of paid points',
+                                    'Cantidad de puntos pagados')
+                                : tr('Quantidade de pontos grátis (múltiplo de ${_fmt(s.conversionRate)})',
+                                    'Amount of free points (multiple of ${_fmt(s.conversionRate)})',
+                                    'Cantidad de puntos gratis (múltiplo de ${_fmt(s.conversionRate)})'),
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           _preview == null
-                              ? 'Informe uma quantidade válida.'
+                              ? tr('Informe uma quantidade válida.', 'Enter a valid amount.',
+                                  'Ingresa una cantidad válida.')
                               : _paidToFree
-                                  ? 'Você receberá ${_fmt(_preview!.output)} pontos grátis.'
-                                  : 'Você receberá ${_fmt(_preview!.output)} pontos pagos.',
+                                  ? tr('Você receberá ${_fmt(_preview!.output)} pontos grátis.',
+                                      'You will get ${_fmt(_preview!.output)} free points.',
+                                      'Recibirás ${_fmt(_preview!.output)} puntos gratis.')
+                                  : tr('Você receberá ${_fmt(_preview!.output)} pontos pagos.',
+                                      'You will get ${_fmt(_preview!.output)} paid points.',
+                                      'Recibirás ${_fmt(_preview!.output)} puntos pagados.'),
                           style: Brand.caption.copyWith(
                               color: _preview == null ? Brand.textTer : Brand.champagne),
                         ),
                         const SizedBox(height: 12),
-                        GradientButton('Converter',
+                        GradientButton(tr('Converter', 'Convert', 'Convertir'),
                             icon: Icons.swap_horiz,
                             variant: BtnVariant.gold,
                             busy: _converting,
@@ -239,10 +267,11 @@ class _PointsScreenState extends State<PointsScreen> {
                     const SizedBox(height: 20),
 
                     // ── History ──
-                    Text('Histórico', style: Brand.h3),
+                    Text(tr('Histórico', 'History', 'Historial'), style: Brand.h3),
                     const SizedBox(height: 8),
                     if (s.history.isEmpty)
-                      Text('Nenhuma movimentação ainda.', style: Brand.caption)
+                      Text(tr('Nenhuma movimentação ainda.', 'No activity yet.', 'Aún no hay movimientos.'),
+                          style: Brand.caption)
                     else
                       ...s.history.map(_historyTile),
                     const SizedBox(height: 24),
@@ -264,13 +293,24 @@ class _PointsScreenState extends State<PointsScreen> {
         ]),
       );
 
-  static const _kindLabels = {
-    'WHEEL': 'Roleta diária',
-    'CONVERSION': 'Conversão',
-    'MILESTONE': 'Bônus de sequência',
-    'GAME_REWARD': 'Vitória vs robôs',
-    'ADJUST': 'Ajuste',
-  };
+  String _nextReward(PointsMilestone m) {
+    final paid = m.paidPoints > 0;
+    final n = _fmt(paid ? m.paidPoints : m.freePoints);
+    return tr(
+      'Próxima recompensa: ${m.days} dias → $n ${paid ? 'pontos pagos' : 'pontos grátis'}',
+      'Next reward: ${m.days} days → $n ${paid ? 'paid points' : 'free points'}',
+      'Próxima recompensa: ${m.days} días → $n ${paid ? 'puntos pagados' : 'puntos gratis'}',
+    );
+  }
+
+  // Keys are the server's transaction kinds; only the labels are translated.
+  static Map<String, String> get _kindLabels => {
+        'WHEEL': tr('Roleta diária', 'Daily wheel', 'Ruleta diaria'),
+        'CONVERSION': tr('Conversão', 'Conversion', 'Conversión'),
+        'MILESTONE': tr('Bônus de sequência', 'Streak bonus', 'Bono de racha'),
+        'GAME_REWARD': tr('Vitória vs robôs', 'Win vs bots', 'Victoria vs bots'),
+        'ADJUST': tr('Ajuste', 'Adjustment', 'Ajuste'),
+      };
   static const _kindIcons = {
     'WHEEL': Icons.casino_outlined,
     'CONVERSION': Icons.swap_horiz,
@@ -282,10 +322,10 @@ class _PointsScreenState extends State<PointsScreen> {
   Widget _historyTile(PointsTxn t) {
     final parts = <String>[];
     if (t.freeDelta != 0) {
-      parts.add('${t.freeDelta > 0 ? '+' : ''}${_fmt(t.freeDelta)} grátis');
+      parts.add('${t.freeDelta > 0 ? '+' : ''}${_fmt(t.freeDelta)} ${tr('grátis', 'free', 'gratis')}');
     }
     if (t.paidDelta != 0) {
-      parts.add('${t.paidDelta > 0 ? '+' : ''}${_fmt(t.paidDelta)} pagos');
+      parts.add('${t.paidDelta > 0 ? '+' : ''}${_fmt(t.paidDelta)} ${tr('pagos', 'paid', 'pagados')}');
     }
     final when =
         '${t.createdAt.day.toString().padLeft(2, '0')}/${t.createdAt.month.toString().padLeft(2, '0')}/${t.createdAt.year}';

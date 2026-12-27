@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:socket_io_client/socket_io_client.dart' as io;
+import '../l10n/l10n.dart';
 import 'game_events.dart';
 import 'game_snapshot.dart';
 
@@ -51,7 +52,7 @@ class SocketGameConnection implements GameConnection {
               // URL — still signed in as whoever opened a table first, and
               // stuck on an expired token after logging in again.
               .enableForceNew()
-              .setAuth({'token': token})
+              .setAuth({'token': token, 'lang': L10n.current.code})
               .build(),
         ) {
     _wire();
@@ -75,7 +76,7 @@ class SocketGameConnection implements GameConnection {
         if (resp is Map && resp['ok'] == false) {
           _emit(_snapshot.copyWith(
             status: ConnStatus.error,
-            error: '${resp['error'] ?? 'Não foi possível entrar na mesa.'}',
+            error: '${resp['error'] ?? tr('Não foi possível entrar na mesa.', 'Could not join the table.', 'No fue posible entrar a la mesa.')}',
           ));
         }
       });
@@ -93,7 +94,7 @@ class SocketGameConnection implements GameConnection {
     _socket.on('tournament:eliminated', (data) => _emit(_events.eliminated(_snapshot, data as Map)));
     _socket.on('tournament:champion', (data) => _emit(_events.champion(_snapshot, data as Map)));
     _socket.on('unauthorized', (_) {
-      _emit(_snapshot.copyWith(status: ConnStatus.error, error: 'Não autorizado.'));
+      _emit(_snapshot.copyWith(status: ConnStatus.error, error: tr('Não autorizado.', 'Not authorized.', 'No autorizado.')));
     });
     // Network lost: the library reconnects by itself and 'connected' re-joins.
     _socket.onDisconnect((_) {

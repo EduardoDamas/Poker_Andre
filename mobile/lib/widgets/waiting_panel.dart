@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Static panel shown while a tournament room fills up, so the wait is
@@ -23,7 +24,7 @@ class WaitingPanel extends StatefulWidget {
   final DateTime? startsAt;
   final String? headline;
   final String? countText;
-  final String doneText;
+  final String? doneText; // default: "Sala completa"
   final String? footnote;
 
   const WaitingPanel({
@@ -34,7 +35,7 @@ class WaitingPanel extends StatefulWidget {
     this.startsAt,
     this.headline,
     this.countText,
-    this.doneText = 'Sala completa',
+    this.doneText,
     this.footnote,
   });
 
@@ -73,8 +74,14 @@ class _WaitingPanelState extends State<WaitingPanel> {
 
   Future<void> _invite() async {
     final text = Uri.encodeComponent(
-      'Vem jogar no CAPA CONTEST comigo! Torneios de Poker valendo prêmio. '
-      'Baixe aqui: ${AppConfig.apiBase}/baixar',
+      tr(
+        'Vem jogar no CAPA CONTEST comigo! Torneios de Poker valendo prêmio. '
+            'Baixe aqui: ${AppConfig.apiBase}/baixar',
+        'Come play CAPA CONTEST with me! Poker tournaments with real prizes. '
+            'Download here: ${AppConfig.apiBase}/baixar',
+        '¡Ven a jugar CAPA CONTEST conmigo! Torneos de póker con premios. '
+            'Descárgalo aquí: ${AppConfig.apiBase}/baixar',
+      ),
     );
     final uri = Uri.parse('https://wa.me/?text=$text');
     try {
@@ -88,7 +95,9 @@ class _WaitingPanelState extends State<WaitingPanel> {
   void _cannotInvite() {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Não foi possível abrir o convite.')));
+    ).showSnackBar(SnackBar(
+        content: Text(tr('Não foi possível abrir o convite.', 'Could not open the invite.',
+            'No fue posible abrir la invitación.'))));
   }
 
   @override
@@ -124,8 +133,10 @@ class _WaitingPanelState extends State<WaitingPanel> {
               Text(
                 widget.headline ??
                     (missing > 0
-                        ? 'O torneio começa assim que a sala completar'
-                        : 'O torneio começa em instantes'),
+                        ? tr('O torneio começa assim que a sala completar', 'The tournament starts once the room is full',
+                            'El torneo empieza en cuanto se llene la sala')
+                        : tr('O torneio começa em instantes', 'The tournament starts in a moment',
+                            'El torneo empieza en un momento')),
                 key: const Key('waitingHeadline'),
                 textAlign: TextAlign.center,
                 style: Brand.body,
@@ -136,22 +147,28 @@ class _WaitingPanelState extends State<WaitingPanel> {
                   TextSpan(
                     style: Brand.h3,
                     children: [
-                      const TextSpan(text: 'Faltam '),
+                      TextSpan(text: tr('Faltam ', 'Waiting for ', 'Faltan ')),
                       TextSpan(
                         text: '$missing',
                         style: Brand.h2.copyWith(color: Brand.crimson),
                       ),
-                      TextSpan(text: missing == 1 ? ' participante' : ' participantes'),
+                      TextSpan(
+                          text: missing == 1
+                              ? tr(' participante', ' more player', ' participante')
+                              : tr(' participantes', ' more players', ' participantes')),
                     ],
                   ),
                   key: const Key('waitingMissing'),
                   textAlign: TextAlign.center,
                 )
               else
-                Text(widget.doneText, style: Brand.h3, textAlign: TextAlign.center),
+                Text(widget.doneText ?? tr('Sala completa', 'Room full', 'Sala completa'),
+                    style: Brand.h3, textAlign: TextAlign.center),
               const SizedBox(height: 6),
               Text(
-                widget.countText ?? 'Na sala: ${widget.seated} de ${widget.needed}',
+                widget.countText ??
+                    tr('Na sala: ${widget.seated} de ${widget.needed}', 'In the room: ${widget.seated} of ${widget.needed}',
+                        'En la sala: ${widget.seated} de ${widget.needed}'),
                 key: const Key('waitingCount'),
                 style: Brand.micro,
               ),
@@ -169,10 +186,10 @@ class _WaitingPanelState extends State<WaitingPanel> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (startsIn != null) ...[
-                    _clock('Tempo estimado', _mmss(startsIn), key: const Key('waitingEstimate')),
+                    _clock(tr('Tempo estimado', 'Estimated time', 'Tiempo estimado'), _mmss(startsIn), key: const Key('waitingEstimate')),
                     const SizedBox(width: 18),
                   ],
-                  _clock('Tempo de espera', _mmss(_elapsed), key: const Key('waitingElapsed')),
+                  _clock(tr('Tempo de espera', 'Waiting time', 'Tiempo de espera'), _mmss(_elapsed), key: const Key('waitingElapsed')),
                 ],
               ),
               const SizedBox(height: 20),
@@ -183,7 +200,7 @@ class _WaitingPanelState extends State<WaitingPanel> {
                   onPressed: _invite,
                   icon: const Icon(Icons.person_add_alt, size: 18, color: Brand.gold),
                   label: Text(
-                    'CONVIDAR AMIGOS',
+                    tr('CONVIDAR AMIGOS', 'INVITE FRIENDS', 'INVITAR AMIGOS'),
                     style: Brand.label.copyWith(color: Brand.gold, letterSpacing: 0.5),
                   ),
                   style: OutlinedButton.styleFrom(

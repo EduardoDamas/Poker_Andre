@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../api/points_api.dart';
 import '../format.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'premium.dart';
 
@@ -81,9 +82,25 @@ class _LuckyWheelDialogState extends State<_LuckyWheelDialog>
 
   String get _prizeText {
     final o = _outcome!;
-    if (o.freePoints == 0 && o.paidPoints == 0) return 'Hoje não foi dessa vez…';
-    if (o.paidPoints > 0) return '+${pts(o.paidPoints)} pontos pagos!';
-    return '+${pts(o.freePoints)} pontos grátis!';
+    if (o.freePoints == 0 && o.paidPoints == 0) {
+      return tr('Hoje não foi dessa vez…', 'Not your day today…', 'Hoy no fue tu día…');
+    }
+    if (o.paidPoints > 0) {
+      return tr('+${pts(o.paidPoints)} pontos pagos!', '+${pts(o.paidPoints)} paid points!',
+          '¡+${pts(o.paidPoints)} puntos pagados!');
+    }
+    return tr('+${pts(o.freePoints)} pontos grátis!', '+${pts(o.freePoints)} free points!',
+        '¡+${pts(o.freePoints)} puntos gratis!');
+  }
+
+  String _milestoneText(PointsMilestone m) {
+    final paid = m.paidPoints > 0;
+    final n = pts(paid ? m.paidPoints : m.freePoints);
+    return tr(
+      'Bônus de sequência (${m.days} dias): +$n ${paid ? 'pontos pagos' : 'pontos grátis'}!',
+      'Streak bonus (${m.days} days): +$n ${paid ? 'paid points' : 'free points'}!',
+      '¡Bono de racha (${m.days} días): +$n ${paid ? 'puntos pagados' : 'puntos gratis'}!',
+    );
   }
 
   @override
@@ -96,9 +113,12 @@ class _LuckyWheelDialogState extends State<_LuckyWheelDialog>
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Roleta Diária', style: Brand.h2),
+          Text(tr('Roleta Diária', 'Daily Wheel', 'Ruleta Diaria'), style: Brand.h2),
           const SizedBox(height: 4),
-          Text('Um giro por dia. Todo dia conta para a sua sequência!',
+          Text(
+              tr('Um giro por dia. Todo dia conta para a sua sequência!',
+                  'One spin a day. Every day counts toward your streak!',
+                  'Un giro por día. ¡Cada día cuenta para tu racha!'),
               textAlign: TextAlign.center, style: Brand.caption),
           const SizedBox(height: 18),
           // Scales down on narrow phones: at 360dp the dialog leaves ~240dp,
@@ -134,31 +154,33 @@ class _LuckyWheelDialogState extends State<_LuckyWheelDialog>
             Text(_error!, textAlign: TextAlign.center,
                 style: const TextStyle(color: Brand.danger, fontSize: 13)),
             const SizedBox(height: 10),
-            GradientButton('Fechar', variant: BtnVariant.glass,
+            GradientButton(tr('Fechar', 'Close', 'Cerrar'), variant: BtnVariant.glass,
                 onPressed: () => Navigator.pop(context)),
           ] else if (_done && _outcome != null) ...[
             Text(_prizeText, style: Brand.h3.copyWith(color: Brand.gold)),
             if (_outcome!.milestone != null) ...[
               const SizedBox(height: 6),
               Text(
-                'Bônus de sequência (${_outcome!.milestone!.days} dias): '
-                '+${_outcome!.milestone!.paidPoints > 0 ? '${pts(_outcome!.milestone!.paidPoints)} pontos pagos' : '${pts(_outcome!.milestone!.freePoints)} pontos grátis'}!',
+                _milestoneText(_outcome!.milestone!),
                 textAlign: TextAlign.center,
                 style: Brand.caption.copyWith(color: Brand.champagne),
               ),
             ],
             const SizedBox(height: 4),
-            Text('Sequência: ${_outcome!.streakDays} dia(s)', style: Brand.micro),
+            Text(
+                tr('Sequência: ${_outcome!.streakDays} dia(s)', 'Streak: ${_outcome!.streakDays} day(s)',
+                    'Racha: ${_outcome!.streakDays} día(s)'),
+                style: Brand.micro),
             const SizedBox(height: 12),
-            GradientButton('Receber', variant: BtnVariant.gold,
+            GradientButton(tr('Receber', 'Collect', 'Recibir'), variant: BtnVariant.gold,
                 onPressed: () => Navigator.pop(context, _outcome)),
           ] else ...[
-            GradientButton('Girar', icon: Icons.casino,
+            GradientButton(tr('Girar', 'Spin', 'Girar'), icon: Icons.casino,
                 busy: _spinning, variant: BtnVariant.crimson, onPressed: _spinning ? null : _spin),
             const SizedBox(height: 8),
             TextButton(
               onPressed: _spinning ? null : () => Navigator.pop(context),
-              child: Text('Agora não', style: Brand.caption),
+              child: Text(tr('Agora não', 'Not now', 'Ahora no'), style: Brand.caption),
             ),
           ],
         ]),

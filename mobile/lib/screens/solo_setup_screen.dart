@@ -3,6 +3,7 @@ import '../api/auth_api.dart' show AuthSession;
 import '../api/points_api.dart';
 import '../engine/bot.dart';
 import '../game/local_connection.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import '../format.dart';
 import '../widgets/premium.dart';
@@ -38,7 +39,7 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
       MaterialPageRoute(
         builder: (_) => TableScreen(
           connection: connection,
-          title: 'Solo vs Bots',
+          title: tr('Solo vs Bots', 'Solo vs Bots', 'Solo vs Bots'),
           // Winning a solo hand earns free points (server caps per day).
           onHandWon: session == null
               ? null
@@ -51,7 +52,7 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Jogar com Bots')),
+      appBar: AppBar(title: Text(tr('Jogar com Bots', 'Play vs Bots', 'Jugar contra Bots'))),
       body: Container(
         decoration: const BoxDecoration(gradient: Brand.obsidianGrad),
         child: ListView(
@@ -68,14 +69,18 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
                 const Icon(Icons.smart_toy_outlined, color: Brand.gold, size: 30),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Modo Solo', style: Brand.h2),
+                  Text(tr('Modo Solo', 'Solo mode', 'Modo solo'), style: Brand.h2),
                   const SizedBox(height: 4),
-                  Text('Jogue offline contra a IA. Sem internet, sem espera.', style: Brand.caption),
+                  Text(
+                      tr('Jogue offline contra a IA. Sem internet, sem espera.',
+                          'Play offline against the AI. No internet, no waiting.',
+                          'Juega sin conexión contra la IA. Sin internet, sin espera.'),
+                      style: Brand.caption),
                 ])),
               ]),
             ),
             const SizedBox(height: 28),
-            const SectionHeader('Número de bots'),
+            SectionHeader(tr('Número de bots', 'Number of bots', 'Número de bots')),
             const SizedBox(height: 12),
             // 1..7 opponents — 7 bots + you fill the 8-seat table.
             Row(
@@ -104,7 +109,8 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
               }),
             ),
             const SizedBox(height: 28),
-            const SectionHeader('Nível da sala (inscrição → prêmio)'),
+            SectionHeader(tr('Nível da sala (inscrição → prêmio)', 'Room level (entry → prize)',
+                'Nivel de la sala (inscripción → premio)')),
             const SizedBox(height: 12),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -124,7 +130,7 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
                         border: Border.all(color: sel ? Brand.gold : Brand.border),
                       ),
                       child: Column(children: [
-                        Text('Nível ${e.key}',
+                        Text(tr('Nível ${e.key}', 'Level ${e.key}', 'Nivel ${e.key}'),
                             style: TextStyle(
                                 color: sel ? Brand.onGold : Brand.textSec,
                                 fontWeight: FontWeight.w700, fontSize: 13)),
@@ -140,13 +146,16 @@ class _SoloSetupScreenState extends State<SoloSetupScreen> {
               ),
             ),
             const SizedBox(height: 28),
-            const SectionHeader('Dificuldade'),
+            SectionHeader(tr('Dificuldade', 'Difficulty', 'Dificultad')),
             const SizedBox(height: 12),
-            _difficultyTile(BotDifficulty.easy, 'Fácil', 'Bots passivos, jogam frouxo'),
-            _difficultyTile(BotDifficulty.medium, 'Médio', 'Jogam pela força da mão'),
-            _difficultyTile(BotDifficulty.hard, 'Difícil', 'Mais agressivos e seletivos'),
+            _difficultyTile(BotDifficulty.easy, tr('Fácil', 'Easy', 'Fácil'),
+                tr('Bots passivos, jogam frouxo', 'Passive bots, play loose', 'Bots pasivos, juegan flojo')),
+            _difficultyTile(BotDifficulty.medium, tr('Médio', 'Medium', 'Medio'),
+                tr('Jogam pela força da mão', 'Play by hand strength', 'Juegan según la fuerza de la mano')),
+            _difficultyTile(BotDifficulty.hard, tr('Difícil', 'Hard', 'Difícil'),
+                tr('Mais agressivos e seletivos', 'More aggressive and selective', 'Más agresivos y selectivos')),
             const SizedBox(height: 28),
-            GradientButton('Iniciar partida', icon: Icons.play_arrow_rounded, onPressed: _start),
+            GradientButton(tr('Iniciar partida', 'Start game', 'Iniciar partida'), icon: Icons.play_arrow_rounded, onPressed: _start),
           ],
         ),
       ),

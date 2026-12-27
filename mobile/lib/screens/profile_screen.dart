@@ -6,6 +6,7 @@ import '../api/points_api.dart';
 import '../config.dart';
 import '../theme.dart';
 import '../format.dart';
+import '../l10n/l10n.dart';
 import '../widgets/premium.dart';
 import 'points_screen.dart';
 import 'login_screen.dart';
@@ -64,7 +65,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Perfil'),
+        title: Text(tr('Perfil', 'Profile', 'Perfil')),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined, color: Brand.textSec),
@@ -104,18 +105,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(gradient: Brand.goldGrad, borderRadius: BorderRadius.circular(999)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: const [
-                  Icon(Icons.workspace_premium, size: 14, color: Brand.onGold),
-                  SizedBox(width: 5),
-                  Text('Membro', style: TextStyle(color: Brand.onGold, fontWeight: FontWeight.w700, fontSize: 12)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.workspace_premium, size: 14, color: Brand.onGold),
+                  const SizedBox(width: 5),
+                  Text(tr('Membro', 'Member', 'Miembro'),
+                      style: const TextStyle(color: Brand.onGold, fontWeight: FontWeight.w700, fontSize: 12)),
                 ]),
               ),
             ),
             const SizedBox(height: 24),
             Row(children: [
-              Expanded(child: _stat('Saldo', brl(balance))),
+              Expanded(child: _stat(tr('Saldo', 'Balance', 'Saldo'), brl(balance))),
               const SizedBox(width: 12),
-              Expanded(child: _stat('Status', status == 'ACTIVE' ? 'Ativo' : status)),
+              Expanded(child: _stat(tr('Status', 'Status', 'Estado'),
+                  status == 'ACTIVE' ? tr('Ativo', 'Active', 'Activo') : status)),
             ]),
             const SizedBox(height: 12),
             if (_referral != null) ...[
@@ -123,16 +126,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 12),
             ],
             Row(children: [
-              Expanded(child: _stat('Mãos', '—')),
+              Expanded(child: _stat(tr('Mãos', 'Hands', 'Manos'), '—')),
               const SizedBox(width: 12),
-              Expanded(child: _stat('Vitórias', '—')),
+              Expanded(child: _stat(tr('Vitórias', 'Wins', 'Victorias'), '—')),
             ]),
             if (_points != null) ...[
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(child: _stat('Pontos grátis', _fmtPts(_points!.freePoints))),
+                Expanded(child: _stat(tr('Pontos grátis', 'Free points', 'Puntos gratis'), _fmtPts(_points!.freePoints))),
                 const SizedBox(width: 12),
-                Expanded(child: _stat('Pontos pagos', _fmtPts(_points!.paidPoints))),
+                Expanded(child: _stat(tr('Pontos pagos', 'Paid points', 'Puntos pagados'), _fmtPts(_points!.paidPoints))),
               ]),
               const SizedBox(height: 12),
               GlassCard(
@@ -141,27 +144,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Row(children: [
                     const Icon(Icons.local_fire_department, size: 18, color: Brand.gold),
                     const SizedBox(width: 6),
-                    Text('Sequência: ${_points!.streakDays} dia(s)', style: Brand.label),
+                    Text(
+                        tr('Sequência: ${_points!.streakDays} dia(s)', 'Streak: ${_points!.streakDays} day(s)',
+                            'Racha: ${_points!.streakDays} día(s)'),
+                        style: Brand.label),
                     const Spacer(),
                     if (_points!.todaySpin != null)
                       Text(
                           _points!.todaySpin!.paidPoints > 0
-                              ? 'Hoje: +${_points!.todaySpin!.paidPoints} pagos'
-                              : 'Hoje: +${_fmtPts(_points!.todaySpin!.freePoints)} grátis',
+                              ? tr('Hoje: +${_points!.todaySpin!.paidPoints} pagos',
+                                  'Today: +${_points!.todaySpin!.paidPoints} paid',
+                                  'Hoy: +${_points!.todaySpin!.paidPoints} pagados')
+                              : tr('Hoje: +${_fmtPts(_points!.todaySpin!.freePoints)} grátis',
+                                  'Today: +${_fmtPts(_points!.todaySpin!.freePoints)} free',
+                                  'Hoy: +${_fmtPts(_points!.todaySpin!.freePoints)} gratis'),
                           style: Brand.micro.copyWith(color: Brand.champagne)),
                   ]),
                   if (_points!.nextMilestone != null) ...[
                     const SizedBox(height: 6),
                     Text(
-                      'Próxima recompensa: ${_points!.nextMilestone!.days} dias → '
-                      '${_points!.nextMilestone!.paidPoints > 0 ? '${_fmtPts(_points!.nextMilestone!.paidPoints)} pontos pagos' : '${_fmtPts(_points!.nextMilestone!.freePoints)} pontos grátis'}',
+                      _nextReward(_points!.nextMilestone!),
                       style: Brand.micro,
                     ),
                   ],
                 ]),
               ),
               const SizedBox(height: 12),
-              GradientButton('Pontos e Roleta Diária',
+              GradientButton(tr('Pontos e Roleta Diária', 'Points & Daily Wheel', 'Puntos y Ruleta Diaria'),
                   icon: Icons.casino_outlined, variant: BtnVariant.gold, onPressed: () async {
                 await Navigator.push(
                     context,
@@ -171,7 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               }),
             ],
             const SizedBox(height: 24),
-            GradientButton('Sair',
+            GradientButton(tr('Sair', 'Log out', 'Cerrar sesión'),
                 key: const Key('logoutBtn'),
                 variant: BtnVariant.glass,
                 icon: Icons.logout,
@@ -179,6 +188,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  String _nextReward(PointsMilestone m) {
+    final paid = m.paidPoints > 0;
+    final n = _fmtPts(paid ? m.paidPoints : m.freePoints);
+    return tr(
+      'Próxima recompensa: ${m.days} dias → $n ${paid ? 'pontos pagos' : 'pontos grátis'}',
+      'Next reward: ${m.days} days → $n ${paid ? 'paid points' : 'free points'}',
+      'Próxima recompensa: ${m.days} días → $n ${paid ? 'puntos pagados' : 'puntos gratis'}',
     );
   }
 
@@ -199,9 +218,16 @@ class _InviteCard extends StatelessWidget {
   final int invited;
   const _InviteCard({required this.code, required this.invited});
 
-  String get _message => 'Vem jogar no CAPA CONTEST comigo! Torneios de Poker valendo prêmio. '
-      'Use meu código $code no cadastro. Assinando um plano, você começa os torneios pagos com mais fichas. '
-      'Baixe o app: ${AppConfig.apiBase}/baixar — ou jogue no navegador: ${AppConfig.apiBase}/jogar/';
+  String get _message => tr(
+      'Vem jogar no CAPA CONTEST comigo! Torneios de Poker valendo prêmio. '
+          'Use meu código $code no cadastro. Assinando um plano, você começa os torneios pagos com mais fichas. '
+          'Baixe o app: ${AppConfig.apiBase}/baixar — ou jogue no navegador: ${AppConfig.apiBase}/jogar/',
+      'Come play CAPA CONTEST with me! Poker tournaments with real prizes. '
+          'Use my code $code when you sign up. With a subscription plan you start paid tournaments with more chips. '
+          'Get the app: ${AppConfig.apiBase}/baixar — or play in your browser: ${AppConfig.apiBase}/jogar/',
+      '¡Ven a jugar CAPA CONTEST conmigo! Torneos de Póker con premios. '
+          'Usa mi código $code al registrarte. Con un plan de suscripción empiezas los torneos pagados con más fichas. '
+          'Descarga la app: ${AppConfig.apiBase}/baixar — o juega en el navegador: ${AppConfig.apiBase}/jogar/');
 
   Future<void> _whatsApp(BuildContext context) async {
     final uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(_message)}');
@@ -211,14 +237,15 @@ class _InviteCard extends StatelessWidget {
     } catch (_) {}
     if (!ok && context.mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Não foi possível abrir o WhatsApp.')));
+          .showSnackBar(SnackBar(content: Text(tr('Não foi possível abrir o WhatsApp.',
+              'Could not open WhatsApp.', 'No se pudo abrir WhatsApp.'))));
     }
   }
 
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: code));
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Código $code copiado.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Código $code copiado.', 'Code $code copied.', 'Código $code copiado.'))));
     }
   }
 
@@ -230,11 +257,15 @@ class _InviteCard extends StatelessWidget {
         Row(children: [
           const Icon(Icons.card_giftcard, size: 18, color: Brand.gold),
           const SizedBox(width: 6),
-          Expanded(child: Text('Convide amigos', style: Brand.label, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(tr('Convide amigos', 'Invite friends', 'Invita a amigos'), style: Brand.label, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              invited == 0 ? 'Nenhum amigo ainda' : invited == 1 ? '1 amigo cadastrado' : '$invited amigos cadastrados',
+              invited == 0
+                  ? tr('Nenhum amigo ainda', 'No friends yet', 'Ningún amigo aún')
+                  : invited == 1
+                      ? tr('1 amigo cadastrado', '1 friend signed up', '1 amigo registrado')
+                      : tr('$invited amigos cadastrados', '$invited friends signed up', '$invited amigos registrados'),
               key: const Key('invitedCount'),
               overflow: TextOverflow.ellipsis,
               style: Brand.micro.copyWith(color: Brand.champagne),
@@ -243,7 +274,7 @@ class _InviteCard extends StatelessWidget {
         ]),
         const SizedBox(height: 10),
         Row(children: [
-          Text('Seu código', style: Brand.micro),
+          Text(tr('Seu código', 'Your code', 'Tu código'), style: Brand.micro),
           const SizedBox(width: 10),
           Expanded(
             child: FittedBox(
@@ -256,15 +287,19 @@ class _InviteCard extends StatelessWidget {
           ),
           IconButton(
             key: const Key('copyCode'),
-            tooltip: 'Copiar código',
+            tooltip: tr('Copiar código', 'Copy code', 'Copiar código'),
             icon: const Icon(Icons.copy, color: Brand.textSec, size: 20),
             onPressed: () => _copy(context),
           ),
         ]),
         const SizedBox(height: 6),
-        Text('Quem se cadastrar com o seu código fica vinculado a você.', style: Brand.micro),
+        Text(
+            tr('Quem se cadastrar com o seu código fica vinculado a você.',
+                'Anyone who signs up with your code is linked to you.',
+                'Quien se registre con tu código queda vinculado a ti.'),
+            style: Brand.micro),
         const SizedBox(height: 12),
-        GradientButton('Convidar no WhatsApp',
+        GradientButton(tr('Convidar no WhatsApp', 'Invite on WhatsApp', 'Invitar por WhatsApp'),
             key: const Key('inviteWhatsApp'),
             icon: Icons.chat,
             variant: BtnVariant.gold,

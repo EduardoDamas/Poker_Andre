@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../api/auth_api.dart';
 import '../api/tables_api.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets/premium.dart';
 import 'lobby_screen.dart';
@@ -40,7 +41,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _sendCode() async {
     final phone = _phone.text.trim();
     if (phone.isEmpty) {
-      setState(() => _error = 'Informe seu telefone.');
+      setState(() => _error = tr('Informe seu telefone.', 'Enter your phone.', 'Ingresa tu teléfono.'));
       return;
     }
     setState(() { _busy = true; _error = null; _info = null; });
@@ -49,7 +50,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (!mounted) return;
       setState(() {
         _codeSent = true;
-        _info = 'Se o número estiver cadastrado, enviamos um código de 6 dígitos.';
+        _info = tr('Se o número estiver cadastrado, enviamos um código de 6 dígitos.',
+            'If the number is registered, we sent a 6-digit code.',
+            'Si el número está registrado, enviamos un código de 6 dígitos.');
       });
     } on AuthException catch (e) {
       setState(() => _error = e.message);
@@ -63,7 +66,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final code = _code.text.trim();
     final password = _password.text;
     if (code.isEmpty || password.isEmpty) {
-      setState(() => _error = 'Informe o código e a nova senha.');
+      setState(() => _error = tr('Informe o código e a nova senha.', 'Enter the code and the new password.',
+          'Ingresa el código y la nueva contraseña.'));
       return;
     }
     setState(() { _busy = true; _error = null; });
@@ -87,7 +91,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Recuperar senha')),
+      appBar: AppBar(title: Text(tr('Recuperar senha', 'Reset password', 'Recuperar contraseña'))),
       body: Container(
         decoration: const BoxDecoration(gradient: Brand.obsidianGrad),
         child: SafeArea(
@@ -95,7 +99,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             padding: const EdgeInsets.all(28),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(
-                'Enviamos um código para o seu telefone. Com ele você define uma nova senha.',
+                tr('Enviamos um código para o seu telefone. Com ele você define uma nova senha.',
+                    'We send a code to your phone. With it you set a new password.',
+                    'Enviamos un código a tu teléfono. Con él defines una nueva contraseña.'),
                 style: Brand.body,
               ),
               const SizedBox(height: 24),
@@ -105,12 +111,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 enabled: !_codeSent,
                 keyboardType: TextInputType.phone,
                 style: Brand.label,
-                decoration: const InputDecoration(
-                    labelText: 'Telefone', hintText: '+5511999998888'),
+                decoration: InputDecoration(
+                    labelText: tr('Telefone', 'Phone', 'Teléfono'), hintText: '+5511999998888'),
               ),
               const SizedBox(height: 16),
               if (!_codeSent)
-                GradientButton('Enviar código',
+                GradientButton(tr('Enviar código', 'Send code', 'Enviar código'),
                     key: const Key('sendCodeBtn'), busy: _busy, onPressed: _sendCode)
               else ...[
                 TextField(
@@ -118,7 +124,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   controller: _code,
                   keyboardType: TextInputType.number,
                   style: Brand.label,
-                  decoration: const InputDecoration(labelText: 'Código de 6 dígitos'),
+                  decoration: InputDecoration(
+                      labelText: tr('Código de 6 dígitos', '6-digit code', 'Código de 6 dígitos')),
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -127,15 +134,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   obscureText: true,
                   style: Brand.label,
                   onSubmitted: (_) => _busy ? null : _reset(),
-                  decoration: const InputDecoration(labelText: 'Nova senha'),
+                  decoration: InputDecoration(labelText: tr('Nova senha', 'New password', 'Nueva contraseña')),
                 ),
                 const SizedBox(height: 16),
-                GradientButton('Salvar nova senha',
+                GradientButton(tr('Salvar nova senha', 'Save new password', 'Guardar nueva contraseña'),
                     key: const Key('resetBtn'), busy: _busy, onPressed: _reset),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: _busy ? null : _sendCode,
-                  child: Text('Reenviar código', style: Brand.caption.copyWith(color: Brand.gold)),
+                  child: Text(tr('Reenviar código', 'Resend code', 'Reenviar código'), style: Brand.caption.copyWith(color: Brand.gold)),
                 ),
               ],
               if (_info != null) ...[

@@ -4,6 +4,7 @@ import 'game_snapshot.dart';
 import '../engine/poker_hand.dart';
 import '../engine/bot.dart';
 import '../engine/prize_table.dart';
+import '../l10n/l10n.dart';
 
 /// Offline solo game vs AI bots — implements the same GameConnection the
 /// online table uses, so the premium TableScreen works unchanged.
@@ -139,10 +140,10 @@ class LocalGameConnection implements GameConnection {
     final occupancy = (botCount + 1) / roomCapacity;
     final prize = won ? prizeCentsFor(entryCents, occupancy) : null;
     final text = won
-        ? 'Você venceu a mão!'
+        ? tr('Você venceu a mão!', 'You won the hand!', '¡Ganaste la mano!')
         : (out.finalStacks[userId] ?? 0) == buyIn
-            ? 'Empate.'
-            : 'Você perdeu a mão.';
+            ? tr('Empate.', 'Tie.', 'Empate.')
+            : tr('Você perdeu a mão.', 'You lost the hand.', 'Perdiste la mano.');
     _emit(_snap.copyWith(
       status: ConnStatus.connected,
       street: 'complete',

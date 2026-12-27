@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../api/auth_api.dart' show AuthSession;
 import '../api/rankings_api.dart';
 import '../format.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets/premium.dart';
 
@@ -24,11 +25,12 @@ class _RankingsScreenState extends State<RankingsScreen> {
   List<WinnerEntry>? _winners;
   String? _error;
 
-  static const _periods = {
-    'daily': 'Diário',
-    'weekly': 'Semanal',
-    'monthly': 'Mensal',
-  };
+  // Keys are the period values sent to the server; only the labels are translated.
+  static Map<String, String> get _periods => {
+        'daily': tr('Diário', 'Daily', 'Diario'),
+        'weekly': tr('Semanal', 'Weekly', 'Semanal'),
+        'monthly': tr('Mensal', 'Monthly', 'Mensual'),
+      };
 
   @override
   void initState() {
@@ -50,7 +52,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ranking')),
+      appBar: AppBar(title: Text(tr('Ranking', 'Leaderboard', 'Clasificación'))),
       body: Container(
         decoration: const BoxDecoration(
           gradient: Brand.obsidianGrad,
@@ -67,9 +69,9 @@ class _RankingsScreenState extends State<RankingsScreen> {
             padding: const EdgeInsets.all(20),
             children: [
               SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Ranking')),
-                  ButtonSegment(value: true, label: Text('Vencedores')),
+                segments: [
+                  ButtonSegment(value: false, label: Text(tr('Ranking', 'Leaderboard', 'Clasificación'))),
+                  ButtonSegment(value: true, label: Text(tr('Vencedores', 'Winners', 'Ganadores'))),
                 ],
                 selected: {_showWinners},
                 onSelectionChanged: (v) => setState(() => _showWinners = v.first),
@@ -130,7 +132,10 @@ class _RankingsScreenState extends State<RankingsScreen> {
         Center(
             child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('Nenhuma vitória neste período ainda.\nSeja o primeiro!',
+          child: Text(
+              tr('Nenhuma vitória neste período ainda.\nSeja o primeiro!',
+                  'No wins in this period yet.\nBe the first!',
+                  'Aún no hay victorias en este período.\n¡Sé el primero!'),
               textAlign: TextAlign.center, style: Brand.caption),
         ))
       else
@@ -164,7 +169,7 @@ class _RankingsScreenState extends State<RankingsScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(e.name, style: Brand.label),
-              Text('${e.wins} vitória(s)', style: Brand.micro),
+              Text(tr('${e.wins} vitória(s)', '${e.wins} win(s)', '${e.wins} victoria(s)'), style: Brand.micro),
             ]),
           ),
           Text(brl(e.prizeCents), style: Brand.money.copyWith(color: Brand.gold)),
@@ -187,7 +192,9 @@ class _RankingsScreenState extends State<RankingsScreen> {
         Center(
             child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('Nenhum vencedor ainda. Pode ser você!',
+          child: Text(
+              tr('Nenhum vencedor ainda. Pode ser você!', 'No winners yet. It could be you!',
+                  'Aún no hay ganadores. ¡Puedes ser tú!'),
               textAlign: TextAlign.center, style: Brand.caption),
         ))
       ];
@@ -205,7 +212,8 @@ class _RankingsScreenState extends State<RankingsScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(w.name, style: Brand.label),
-                Text('Nível ${w.level} · $when', style: Brand.micro),
+                Text(tr('Nível ${w.level} · $when', 'Level ${w.level} · $when', 'Nivel ${w.level} · $when'),
+                    style: Brand.micro),
               ]),
             ),
             Text(brl(w.prizeCents), style: Brand.money.copyWith(color: Brand.gold)),

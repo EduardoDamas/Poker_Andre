@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config.dart';
+import '../l10n/l10n.dart';
 import 'auth_api.dart' show AuthException;
 
 /// One slice of the daily wheel, in the exact order the server draws from.
@@ -140,7 +141,7 @@ class PointsApi {
 
   PointsApi({String? baseUrl, http.Client? client})
       : baseUrl = baseUrl ?? AppConfig.apiBase,
-        _client = client ?? http.Client();
+        _client = client ?? LangClient();
 
   Map<String, String> _headers(String token) => {
         'Content-Type': 'application/json',
@@ -149,8 +150,8 @@ class PointsApi {
 
   Future<PointsStatus> fetchStatus(String token) async {
     final res = await _client.get(Uri.parse('$baseUrl/points/me'), headers: _headers(token));
-    if (res.statusCode == 401) throw AuthException('Sessão expirada. Entre novamente.');
-    if (res.statusCode != 200) throw AuthException('Não foi possível carregar os pontos.');
+    if (res.statusCode == 401) throw AuthException(tr('Sessão expirada. Entre novamente.', 'Session expired. Please log in again.', 'Sesión expirada. Inicia sesión de nuevo.'));
+    if (res.statusCode != 200) throw AuthException(tr('Não foi possível carregar os pontos.', 'Could not load your points.', 'No se pudieron cargar los puntos.'));
     return PointsStatus.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
@@ -161,7 +162,7 @@ class PointsApi {
     if (res.statusCode == 201 || res.statusCode == 200) {
       return SpinOutcome.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     }
-    final msg = _message(res.body) ?? 'Não foi possível girar a roleta.';
+    final msg = _message(res.body) ?? tr('Não foi possível girar a roleta.', 'Could not spin the wheel.', 'No se pudo girar la ruleta.');
     throw AuthException(msg);
   }
 
@@ -180,7 +181,7 @@ class PointsApi {
         paidPoints: int.tryParse('${j['paidPoints']}') ?? 0,
       );
     }
-    throw AuthException(_message(res.body) ?? 'Não foi possível converter.');
+    throw AuthException(_message(res.body) ?? tr('Não foi possível converter.', 'Could not convert.', 'No se pudo convertir.'));
   }
 
   /// Claim the share-your-win reward (server grants once per settled win).
@@ -193,7 +194,7 @@ class PointsApi {
               ?.toInt() ??
           0;
     }
-    throw AuthException(_message(res.body) ?? 'Não foi possível registrar a divulgação.');
+    throw AuthException(_message(res.body) ?? tr('Não foi possível registrar a divulgação.', 'Could not register the share.', 'No se pudo registrar la publicación.'));
   }
 
   /// Best-effort solo-win report (server enforces the daily cap).

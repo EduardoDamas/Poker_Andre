@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../api/auth_api.dart';
 import '../config.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import '../util/date_br.dart';
 import '../widgets/premium.dart';
@@ -45,22 +46,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final password = _password.text;
 
     if (phone.isEmpty || name.isEmpty || cpf.isEmpty || birth.isEmpty || password.isEmpty) {
-      setState(() => _error = 'Preencha todos os campos.');
+      setState(() => _error = tr('Preencha todos os campos.', 'Fill in all fields.', 'Completa todos los campos.'));
       return;
     }
     if (password.length < 6) {
-      setState(() => _error = 'A senha deve ter pelo menos 6 caracteres.');
+      setState(() => _error = tr('A senha deve ter pelo menos 6 caracteres.',
+          'Password must be at least 6 characters.', 'La contraseña debe tener al menos 6 caracteres.'));
       return;
     }
     if (!_accepted) {
-      setState(() => _error = 'É preciso aceitar os Termos de Uso e a Política de Privacidade.');
+      setState(() => _error = tr('É preciso aceitar os Termos de Uso e a Política de Privacidade.',
+          'You must accept the Terms of Use and the Privacy Policy.',
+          'Debes aceptar los Términos de Uso y la Política de Privacidad.'));
       return;
     }
 
     // User types DD/MM/AAAA; the API expects ISO (AAAA-MM-DD).
     final isoBirth = brDateToIso(birth);
     if (isoBirth == null) {
-      setState(() => _error = 'Data de nascimento inválida. Use DD/MM/AAAA.');
+      setState(() => _error = tr('Data de nascimento inválida. Use DD/MM/AAAA.', 'Invalid birth date. Use DD/MM/YYYY.',
+          'Fecha de nacimiento inválida. Usa DD/MM/AAAA.'));
       return;
     }
 
@@ -94,7 +99,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: const BackButton(color: Brand.textPri),
-        title: Text('Criar conta', style: Brand.h3),
+        title: Text(tr('Criar conta', 'Create account', 'Crear cuenta'), style: Brand.h3),
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: Brand.obsidianGrad),
@@ -109,38 +114,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       height: 72,
                       errorBuilder: (_, _, _) => const SizedBox(height: 8)),
                   const SizedBox(height: 16),
-                  Text('Cadastro', style: Brand.h2, textAlign: TextAlign.center),
+                  Text(tr('Cadastro', 'Sign up', 'Registro'), style: Brand.h2, textAlign: TextAlign.center),
                   const SizedBox(height: 8),
-                  Text('Preencha seus dados para criar sua conta.',
+                  Text(
+                      tr('Preencha seus dados para criar sua conta.', 'Fill in your details to create your account.',
+                          'Completa tus datos para crear tu cuenta.'),
                       style: Brand.caption, textAlign: TextAlign.center),
                   const SizedBox(height: 36),
-                  _Field(controller: _phone, label: 'Telefone', hint: '+5511999998888',
+                  _Field(controller: _phone, label: tr('Telefone', 'Phone', 'Teléfono'), hint: '+5511999998888',
                       type: TextInputType.phone),
                   const SizedBox(height: 16),
-                  _Field(controller: _name, label: 'Nome completo', hint: 'João Silva'),
+                  _Field(controller: _name, label: tr('Nome completo', 'Full name', 'Nombre completo'), hint: 'João Silva'),
                   const SizedBox(height: 16),
                   _Field(controller: _cpf, label: 'CPF', hint: '000.000.000-00',
                       type: TextInputType.number),
                   const SizedBox(height: 16),
                   _Field(
                     controller: _birth,
-                    label: 'Data de nascimento',
-                    hint: 'DD/MM/AAAA',
+                    label: tr('Data de nascimento', 'Date of birth', 'Fecha de nacimiento'),
+                    hint: tr('DD/MM/AAAA', 'DD/MM/YYYY', 'DD/MM/AAAA'),
                     type: TextInputType.number,
                     formatters: [BrDateInputFormatter()],
                   ),
                   const SizedBox(height: 8),
-                  Text('Formato: DD/MM/AAAA  (ex: 31/01/1990)',
+                  Text(
+                      tr('Formato: DD/MM/AAAA  (ex: 31/01/1990)', 'Format: DD/MM/YYYY  (e.g. 31/01/1990)',
+                          'Formato: DD/MM/AAAA  (ej.: 31/01/1990)'),
                       style: Brand.micro.copyWith(color: Brand.textTer)),
                   const SizedBox(height: 16),
-                  _Field(controller: _password, label: 'Senha', hint: 'mínimo 6 caracteres',
+                  _Field(controller: _password, label: tr('Senha', 'Password', 'Contraseña'),
+                      hint: tr('mínimo 6 caracteres', 'at least 6 characters', 'mínimo 6 caracteres'),
                       obscure: true),
                   const SizedBox(height: 16),
                   _Field(
                     key: const Key('referralField'),
                     controller: _referral,
-                    label: 'Código de indicação (opcional)',
-                    hint: 'Se um agente te convidou',
+                    label: tr('Código de indicação (opcional)', 'Referral code (optional)', 'Código de referido (opcional)'),
+                    hint: tr('Se um agente te convidou', 'If an agent invited you', 'Si un agente te invitó'),
                     caps: TextCapitalization.characters,
                   ),
                   const SizedBox(height: 20),
@@ -155,7 +165,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         style: const TextStyle(color: Brand.danger)),
                   ],
                   const SizedBox(height: 28),
-                  GradientButton('Criar conta',
+                  GradientButton(tr('Criar conta', 'Create account', 'Crear cuenta'),
                       key: const Key('createAccountBtn'), busy: _busy, onPressed: _register),
                 ],
               ),
@@ -180,12 +190,14 @@ class _TermsConsent extends StatelessWidget {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Não foi possível abrir o documento.')));
+            .showSnackBar(SnackBar(content: Text(tr('Não foi possível abrir o documento.',
+                'Could not open the document.', 'No se pudo abrir el documento.'))));
       }
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Não foi possível abrir o documento.')));
+            .showSnackBar(SnackBar(content: Text(tr('Não foi possível abrir o documento.',
+                'Could not open the document.', 'No se pudo abrir el documento.'))));
       }
     }
   }
@@ -206,21 +218,23 @@ class _TermsConsent extends StatelessWidget {
           padding: const EdgeInsets.only(top: 12),
           child: Text.rich(
             TextSpan(style: Brand.caption, children: [
-              const TextSpan(text: 'Declaro ter 18 anos ou mais e aceito os '),
               TextSpan(
-                text: 'Termos de Uso',
+                  text: tr('Declaro ter 18 anos ou mais e aceito os ', 'I am 18 or older and accept the ',
+                      'Declaro tener 18 años o más y acepto los ')),
+              TextSpan(
+                text: tr('Termos de Uso', 'Terms of Use', 'Términos de Uso'),
                 style: link,
                 recognizer: TapGestureRecognizer()..onTap = () => _open(context, 'termos'),
               ),
-              const TextSpan(text: ', a '),
+              TextSpan(text: tr(', a ', ', the ', ', la ')),
               TextSpan(
-                text: 'Política de Privacidade',
+                text: tr('Política de Privacidade', 'Privacy Policy', 'Política de Privacidad'),
                 style: link,
                 recognizer: TapGestureRecognizer()..onTap = () => _open(context, 'privacidade'),
               ),
-              const TextSpan(text: ' e o '),
+              TextSpan(text: tr(' e o ', ' and the ', ' y el ')),
               TextSpan(
-                text: 'Regulamento dos Torneios',
+                text: tr('Regulamento dos Torneios', 'Tournament Rules', 'Reglamento de los Torneos'),
                 style: link,
                 recognizer: TapGestureRecognizer()..onTap = () => _open(context, 'regulamento'),
               ),

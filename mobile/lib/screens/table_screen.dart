@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../game/game_connection.dart';
 import '../game/game_snapshot.dart';
+import '../l10n/l10n.dart';
 import '../widgets/chips.dart';
 import '../widgets/emotes.dart';
 import '../widgets/playing_card.dart';
@@ -12,25 +13,26 @@ import '../theme.dart';
 import '../format.dart';
 import 'settings_screen.dart';
 
-const _streetLabels = {
-  'preflop': 'Pré-flop',
-  'flop': 'Flop',
-  'turn': 'Turn',
-  'river': 'River',
-  'complete': 'Showdown',
-};
-const _actionLabels = {
-  'fold': 'Desistir',
-  'check': 'Mesa',
-  'call': 'Pagar',
-  'bet': 'Apostar',
-  'raise': 'Aumentar',
-};
+// Keyed by the protocol's street / action names; the labels follow the language.
+Map<String, String> get _streetLabels => {
+      'preflop': tr('Pré-flop', 'Pre-flop', 'Preflop'),
+      'flop': 'Flop',
+      'turn': 'Turn',
+      'river': 'River',
+      'complete': 'Showdown',
+    };
+Map<String, String> get _actionLabels => {
+      'fold': tr('Desistir', 'Fold', 'Retirarse'),
+      'check': tr('Mesa', 'Check', 'Pasar'),
+      'call': tr('Pagar', 'Call', 'Igualar'),
+      'bet': tr('Apostar', 'Bet', 'Apostar'),
+      'raise': tr('Aumentar', 'Raise', 'Subir'),
+    };
 
 /// Premium poker table: felt vignette + board + private hole cards + action dock.
 class TableScreen extends StatefulWidget {
   final GameConnection connection;
-  final String title;
+  final String? title; // default: "Mesa" in the player's language
 
   /// Called once per hand the local player WINS (e.g. solo points reward).
   final void Function()? onHandWon;
@@ -41,7 +43,7 @@ class TableScreen extends StatefulWidget {
   const TableScreen(
       {super.key,
       required this.connection,
-      this.title = 'Mesa',
+      this.title,
       this.onHandWon,
       this.onShareWin});
 
@@ -61,13 +63,18 @@ class _TableScreenState extends State<TableScreen> {
       _winWatch = widget.connection.stream.listen((s) {
         if (!s.handComplete) {
           _rewardedThisHand = false;
-        } else if (!_rewardedThisHand && (s.resultText?.contains('venceu') ?? false)) {
+        } else if (!_rewardedThisHand && _iWon(s)) {
           _rewardedThisHand = true;
           onWon();
         }
       });
     }
   }
+
+  /// Whether this hand paid me anything — read from the payouts, not from the
+  /// (translated) result text.
+  static bool _iWon(GameSnapshot s) =>
+      s.seats.any((seat) => seat != null && seat.isMe && (s.payouts[seat.userId] ?? 0) > 0);
 
   @override
   void dispose() {
@@ -76,6 +83,8 @@ class _TableScreenState extends State<TableScreen> {
     widget.connection.dispose();
     super.dispose();
   }
+
+  String get _title => widget.title ?? tr('Mesa', 'Table', 'Mesa');
 
   void _act(String type, {int? amount}) => widget.connection.act(type, amount: amount);
 
@@ -107,7 +116,7 @@ class _TableScreenState extends State<TableScreen> {
       final pts = await fn();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('+$pts pontos pela divulgação!')));
+            SnackBar(content: Text(tr('+$pts pontos pela divulgação!', '+$pts points for sharing!', '¡+$pts puntos por compartir!'))));
       }
     } catch (e) {
       if (mounted) {
@@ -127,24 +136,31 @@ class _TableScreenState extends State<TableScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: Brand.surface,
-          title: Text('Sair do torneio?', style: Brand.h3),
+          title: Text(tr('Sair do torneio?', 'Leave the tournament?', '¿Salir del torneo?'), style: Brand.h3),
           content: Text(
             s.inBracket
-                ? 'Se você sair agora, perde sua vaga no torneio e não pode voltar.'
-                : 'Se você sair, sua vaga fica livre para outra pessoa. '
-                    'Você pode voltar enquanto houver vagas.',
+                ? tr('Se você sair agora, perde sua vaga no torneio e não pode voltar.',
+                    "If you leave now, you lose your spot in the tournament and can't come back.",
+                    'Si sales ahora, pierdes tu lugar en el torneo y no puedes volver.')
+                : tr(
+                    'Se você sair, sua vaga fica livre para outra pessoa. '
+                        'Você pode voltar enquanto houver vagas.',
+                    'If you leave, your spot opens up for someone else. '
+                        'You can come back while spots remain.',
+                    'Si sales, tu lugar queda libre para otra persona. '
+                        'Puedes volver mientras haya lugares.'),
             key: const Key('leaveWarning'),
           ),
           actions: [
             TextButton(
               key: const Key('stayBtn'),
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Ficar'),
+              child: Text(tr('Ficar', 'Stay', 'Quedarme')),
             ),
             TextButton(
               key: const Key('confirmLeaveBtn'),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Sair', style: TextStyle(color: Brand.danger)),
+              child: Text(tr('Sair', 'Leave', 'Salir'), style: const TextStyle(color: Brand.danger)),
             ),
           ],
         ),
@@ -168,17 +184,18 @@ class _TableScreenState extends State<TableScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Container(width: 40, height: 4, decoration: BoxDecoration(color: Brand.border, borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 16),
-          Text(type == 'bet' ? 'Apostar' : 'Aumentar para', style: Brand.h3),
+          Text(type == 'bet' ? tr('Apostar', 'Bet', 'Apostar') : tr('Aumentar para', 'Raise to', 'Subir a'),
+              style: Brand.h3),
           const SizedBox(height: 16),
           TextField(
             controller: controller,
             autofocus: true,
             keyboardType: TextInputType.number,
             style: Brand.money,
-            decoration: const InputDecoration(labelText: 'Fichas'),
+            decoration: InputDecoration(labelText: tr('Fichas', 'Chips', 'Fichas')),
           ),
           const SizedBox(height: 16),
-          GradientButton('Confirmar', variant: BtnVariant.gold,
+          GradientButton(tr('Confirmar', 'Confirm', 'Confirmar'), variant: BtnVariant.gold,
               onPressed: () => Navigator.pop(ctx, int.tryParse(controller.text))),
         ]),
       ),
@@ -206,7 +223,7 @@ class _TableScreenState extends State<TableScreen> {
           icon: const Icon(Icons.arrow_back, color: Brand.textPri),
           onPressed: _leave,
         ),
-        title: Text(widget.title, style: Brand.h3),
+        title: Text(_title, style: Brand.h3),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings_outlined, color: Brand.textSec),
@@ -220,7 +237,7 @@ class _TableScreenState extends State<TableScreen> {
         builder: (context, snap) {
           final s = snap.data ?? const GameSnapshot();
           if (s.status == ConnStatus.error) {
-            return _Centered(child: Text(s.error ?? 'Erro', key: const Key('tableError'),
+            return _Centered(child: Text(s.error ?? tr('Erro', 'Error', 'Error'), key: const Key('tableError'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Brand.danger, fontSize: 16, height: 1.4)));
           }
@@ -237,7 +254,7 @@ class _TableScreenState extends State<TableScreen> {
           }
           return _TableView(
               snapshot: s,
-              roomName: widget.title,
+              roomName: _title,
               onAct: _act,
               onAmount: _promptAmount,
               onLeave: _leave,
@@ -325,9 +342,13 @@ class _PromoWaitingState extends State<_PromoWaiting> {
     final beforeStart = DateTime.now().isBefore(l.startsAt);
     final missing = l.minPlayers - l.registered;
     final anyway = l.startAnywayAt;
-    final foot = StringBuffer('Mantenha o app aberto: só joga quem estiver na sala no início.');
+    final foot = StringBuffer(tr('Mantenha o app aberto: só joga quem estiver na sala no início.',
+        'Keep the app open: only those in the room at the start get to play.',
+        'Mantén la app abierta: solo juega quien esté en la sala al inicio.'));
     if (missing > 0 && anyway != null) {
-      foot.write('\nSe não completar, começa às ${_hhmm(anyway)} com quem estiver na sala.');
+      foot.write(tr('\nSe não completar, começa às ${_hhmm(anyway)} com quem estiver na sala.',
+          '\nIf it doesn\'t fill up, it starts at ${_hhmm(anyway)} with whoever is in the room.',
+          '\nSi no se completa, empieza a las ${_hhmm(anyway)} con quien esté en la sala.'));
     }
     return WaitingPanel(
       roomName: widget.roomName,
@@ -335,12 +356,16 @@ class _PromoWaitingState extends State<_PromoWaiting> {
       needed: l.minPlayers,
       startsAt: beforeStart ? l.startsAt : (missing > 0 ? anyway : null),
       headline: beforeStart
-          ? 'O torneio começa às ${_hhmm(l.startsAt)}'
+          ? tr('O torneio começa às ${_hhmm(l.startsAt)}', 'The tournament starts at ${_hhmm(l.startsAt)}',
+              'El torneo empieza a las ${_hhmm(l.startsAt)}')
           : missing > 0
-              ? 'Aguardando o mínimo de ${l.minPlayers} inscritos'
-              : 'O torneio começa em instantes',
-      countText: 'Inscritos: ${l.registered} · mínimo ${l.minPlayers} · ${l.maxPlayers} vagas',
-      doneText: 'Mínimo atingido ✓',
+              ? tr('Aguardando o mínimo de ${l.minPlayers} inscritos', 'Waiting for the minimum of ${l.minPlayers} players',
+                  'Esperando el mínimo de ${l.minPlayers} inscritos')
+              : tr('O torneio começa em instantes', 'The tournament starts in a moment', 'El torneo empieza en un momento'),
+      countText: tr('Inscritos: ${l.registered} · mínimo ${l.minPlayers} · ${l.maxPlayers} vagas',
+          'Registered: ${l.registered} · min ${l.minPlayers} · ${l.maxPlayers} spots',
+          'Inscritos: ${l.registered} · mínimo ${l.minPlayers} · ${l.maxPlayers} lugares'),
+      doneText: tr('Mínimo atingido ✓', 'Minimum reached ✓', 'Mínimo alcanzado ✓'),
       footnote: foot.toString(),
     );
   }
@@ -376,7 +401,7 @@ class _NoticePanel extends StatelessWidget {
           if (onLeave != null) ...[
             const SizedBox(height: 18),
             // Out of the tournament: back to the room list, to keep playing.
-            GradientButton('Ver outros níveis',
+            GradientButton(tr('Ver outros níveis', 'See other levels', 'Ver otros niveles'),
                 key: const Key('noticeLeave'),
                 icon: Icons.grid_view_rounded,
                 expand: false,
@@ -435,11 +460,11 @@ class _TurnLabelState extends State<_TurnLabel> {
   @override
   Widget build(BuildContext context) {
     final d = widget.deadline;
-    var text = widget.isMyTurn ? 'Sua vez' : 'Aguardando…';
+    var text = widget.isMyTurn ? tr('Sua vez', 'Your turn', 'Tu turno') : tr('Aguardando…', 'Waiting…', 'Esperando…');
     var color = widget.isMyTurn ? Brand.gold : Brand.textSec;
     if (widget.isMyTurn && d != null) {
       final left = (d.difference(DateTime.now()).inMilliseconds / 1000).ceil().clamp(0, 999);
-      text = 'Sua vez · ${left}s';
+      text = tr('Sua vez · ${left}s', 'Your turn · ${left}s', 'Tu turno · ${left}s');
       if (left <= 5) color = Brand.danger;
     }
     return Text(text, key: const Key('turnBanner'), style: Brand.h3.copyWith(color: color));
@@ -534,7 +559,7 @@ class _TableView extends StatelessWidget {
                                   const SizedBox(width: 8),
                                   PokerChip(size: 12, amount: s.pot),
                                   const SizedBox(width: 4),
-                                  Text('Pote ${chipCount(s.pot)}',
+                                  Text(tr('Pote ${chipCount(s.pot)}', 'Pot ${chipCount(s.pot)}', 'Bote ${chipCount(s.pot)}'),
                                       key: const Key('potLabel'),
                                       style: Brand.micro.copyWith(
                                           color: Brand.gold, fontWeight: FontWeight.w800)),
@@ -566,7 +591,7 @@ class _TableView extends StatelessWidget {
                               Column(mainAxisSize: MainAxisSize.min, children: [
                                 const CardBack(width: 40),
                                 const SizedBox(height: 8),
-                                Text('Aguardando oponente…',
+                                Text(tr('Aguardando oponente…', 'Waiting for opponent…', 'Esperando oponente…'),
                                     style: Brand.caption
                                         .copyWith(color: Brand.champagne)),
                               ]),
@@ -649,7 +674,7 @@ class _TableView extends StatelessWidget {
                 height: 44,
                 child: Center(
                   child: s.handComplete
-                      ? Text(s.resultText ?? 'Mão encerrada.',
+                      ? Text(s.resultText ?? tr('Mão encerrada.', 'Hand over.', 'Mano terminada.'),
                           key: const Key('resultBanner'),
                           maxLines: 2,
                           textAlign: TextAlign.center,
@@ -711,7 +736,7 @@ class _TableView extends StatelessWidget {
                                 const Icon(Icons.emoji_events,
                                     size: 16, color: Brand.onGold),
                                 const SizedBox(width: 6),
-                                Text('Prêmio ${brl(s.prizeCents!)}',
+                                Text(tr('Prêmio ${brl(s.prizeCents!)}', 'Prize ${brl(s.prizeCents!)}', 'Premio ${brl(s.prizeCents!)}'),
                                     style: const TextStyle(
                                         color: Brand.onGold,
                                         fontWeight: FontWeight.w800,
@@ -722,7 +747,7 @@ class _TableView extends StatelessWidget {
                           ],
                           Row(mainAxisSize: MainAxisSize.min, children: [
                             if (onShare != null && s.prizeCents != null) ...[
-                              GradientButton('Compartilhar',
+                              GradientButton(tr('Compartilhar', 'Share', 'Compartir'),
                                   key: const Key('shareWin'),
                                   icon: Icons.share,
                                   expand: false,
@@ -734,13 +759,15 @@ class _TableView extends StatelessWidget {
                             // table) comes on its own, and leaving forfeits.
                             if (s.inBracket)
                               Flexible(
-                                child: Text('A próxima mão começa em instantes…',
+                                child: Text(
+                                    tr('A próxima mão começa em instantes…', 'The next hand starts in a moment…',
+                                        'La próxima mano empieza en un momento…'),
                                     key: const Key('bracketNext'),
                                     textAlign: TextAlign.center,
                                     style: Brand.caption.copyWith(color: Brand.champagne)),
                               )
                             else
-                              GradientButton('Sair da mesa',
+                              GradientButton(tr('Sair da mesa', 'Leave table', 'Salir de la mesa'),
                                   key: const Key('leaveTable'),
                                   icon: Icons.logout,
                                   expand: false,
@@ -1018,7 +1045,7 @@ class _SeatWidget extends StatelessWidget {
         // The chip plate already marks an opponent; "Jogador" is only shown
         // to a server that sends no chips.
         if (seat.isMe || (stack == null && !compact))
-          Text(seat.isMe ? 'Você' : 'Jogador',
+          Text(seat.isMe ? tr('Você', 'You', 'Tú') : tr('Jogador', 'Player', 'Jugador'),
               style: Brand.micro.copyWith(color: seat.isMe ? Brand.champagne : Brand.textSec)),
       ],
     );
@@ -1205,7 +1232,7 @@ class _EmoteButton extends StatelessWidget {
     final ready = onTap != null;
     return Semantics(
       button: true,
-      label: 'Reagir',
+      label: tr('Reagir', 'React', 'Reaccionar'),
       child: GestureDetector(
         key: const Key('emoteBtn'),
         onTap: onTap,

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config.dart';
+import '../l10n/l10n.dart';
 import 'auth_api.dart' show AuthException;
 
 /// The player's own responsible-gaming settings: deposit ceilings per rolling
@@ -66,7 +67,7 @@ class LimitsApi {
 
   LimitsApi({String? baseUrl, http.Client? client})
       : baseUrl = baseUrl ?? AppConfig.apiBase,
-        _client = client ?? http.Client();
+        _client = client ?? LangClient();
 
   Map<String, String> _headers(String token) => {
         'Authorization': 'Bearer $token',
@@ -74,7 +75,7 @@ class LimitsApi {
       };
 
   PlayerLimits _parse(http.Response res, String whenFailing) {
-    if (res.statusCode == 401) throw AuthException('Sessão expirada. Entre novamente.');
+    if (res.statusCode == 401) throw AuthException(tr('Sessão expirada. Entre novamente.', 'Session expired. Please log in again.', 'Sesión expirada. Inicia sesión de nuevo.'));
     if (res.statusCode != 200 && res.statusCode != 201) {
       throw AuthException(_message(res) ?? whenFailing);
     }
@@ -95,7 +96,7 @@ class LimitsApi {
 
   Future<PlayerLimits> fetch(String token) async {
     final res = await _client.get(Uri.parse('$baseUrl/limits'), headers: _headers(token));
-    return _parse(res, 'Não foi possível carregar seus limites.');
+    return _parse(res, tr('Não foi possível carregar seus limites.', 'Could not load your limits.', 'No se pudieron cargar tus límites.'));
   }
 
   /// Set ceilings in cents. Pass null for a window to remove its limit; omit a
@@ -113,7 +114,7 @@ class LimitsApi {
     };
     final res = await _client.put(Uri.parse('$baseUrl/limits'),
         headers: _headers(token), body: jsonEncode(body));
-    return _parse(res, 'Não foi possível salvar o limite.');
+    return _parse(res, tr('Não foi possível salvar o limite.', 'Could not save the limit.', 'No se pudo guardar el límite.'));
   }
 
   /// Take a break for [days], or indefinitely when [days] is null.
@@ -123,7 +124,7 @@ class LimitsApi {
       headers: _headers(token),
       body: jsonEncode(days == null ? <String, dynamic>{} : {'days': days}),
     );
-    return _parse(res, 'Não foi possível ativar a autoexclusão.');
+    return _parse(res, tr('Não foi possível ativar a autoexclusão.', 'Could not turn on self-exclusion.', 'No se pudo activar la autoexclusión.'));
   }
 }
 

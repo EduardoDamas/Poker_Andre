@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'game_snapshot.dart';
 
 /// Turns server events into the next [GameSnapshot] for player [userId].
@@ -32,8 +33,8 @@ class GameEvents {
   /// server keeps the seat for a while — instead of an error that looks final.
   /// A first connection that never worked is an error.
   GameSnapshot connectionLost(GameSnapshot s, {required bool wasConnected}) => wasConnected
-      ? s.copyWith(status: ConnStatus.connecting, error: 'Conexão perdida. Reconectando…')
-      : s.copyWith(status: ConnStatus.error, error: 'Falha de conexão.');
+      ? s.copyWith(status: ConnStatus.connecting, error: tr('Conexão perdida. Reconectando…', 'Connection lost. Reconnecting…', 'Conexión perdida. Reconectando…'))
+      : s.copyWith(status: ConnStatus.error, error: tr('Falha de conexão.', 'Connection failed.', 'Error de conexión.'));
 
   /// The table went back to "waiting for players" (opponents withdrew — no
   /// walkover payout): clear any hand/result state, keep seats.
@@ -104,22 +105,34 @@ class GameEvents {
         final won = tourn['winnerId'] == userId;
         if (won) {
           prizeCents = (tourn['prizeCents'] as num?)?.toInt();
-          text = 'Você venceu o torneio! 🏆\n'
-              'Você receberá o prêmio via Pix em até 24h.';
+          text = tr(
+              'Você venceu o torneio! 🏆\n'
+                  'Você receberá o prêmio via Pix em até 24h.',
+              'You won the tournament! 🏆\n'
+                  "You'll get your prize via Pix within 24h.",
+              '¡Ganaste el torneo! 🏆\n'
+                  'Recibirás el premio por Pix en hasta 24 h.');
         } else {
-          text = 'Torneio encerrado. Mais sorte na próxima!';
+          text = tr('Torneio encerrado. Mais sorte na próxima!', 'Tournament over. Better luck next time!',
+              'Torneo terminado. ¡Más suerte la próxima!');
         }
       } else if (tourn['tableWinnerId'] != null) {
         // A promotion table played down to one: its winner goes on.
-        text = tourn['tableWinnerId'] == userId ? 'Você venceu sua mesa! 🎉' : 'Mesa encerrada.';
+        text = tourn['tableWinnerId'] == userId
+            ? tr('Você venceu sua mesa! 🎉', 'You won your table! 🎉', '¡Ganaste tu mesa! 🎉')
+            : tr('Mesa encerrada.', 'Table over.', 'Mesa terminada.');
       } else {
         final remaining = (tourn['remaining'] as num?)?.toInt() ?? 0;
         text = mine > 0
-            ? 'Você venceu a mão! ($remaining jogadores restantes)'
-            : 'Mão encerrada. ($remaining jogadores restantes)';
+            ? tr('Você venceu a mão! ($remaining jogadores restantes)', 'You won the hand! ($remaining players left)',
+                '¡Ganaste la mano! (quedan $remaining jugadores)')
+            : tr('Mão encerrada. ($remaining jogadores restantes)', 'Hand over. ($remaining players left)',
+                'Mano terminada. (quedan $remaining jugadores)');
       }
     } else {
-      text = mine > 0 ? 'Você ganhou $mine fichas!' : 'Mão encerrada.';
+      text = mine > 0
+          ? tr('Você ganhou $mine fichas!', 'You won $mine chips!', '¡Ganaste $mine fichas!')
+          : tr('Mão encerrada.', 'Hand over.', 'Mano terminada.');
     }
 
     return _withDeadline(
@@ -169,7 +182,9 @@ class GameEvents {
     return GameSnapshot(
       status: s.status,
       lobby: s.lobby,
-      stage: data['final'] == true ? 'Mesa final' : 'Rodada $round',
+      stage: data['final'] == true
+          ? tr('Mesa final', 'Final table', 'Mesa final')
+          : tr('Rodada $round', 'Round $round', 'Ronda $round'),
     );
   }
 
@@ -177,11 +192,13 @@ class GameEvents {
   GameSnapshot advanced(GameSnapshot s, Map data) {
     final left = (data['tablesLeft'] as num?)?.toInt() ?? 0;
     final wait = left <= 0
-        ? 'Preparando a próxima mesa…'
+        ? tr('Preparando a próxima mesa…', 'Setting up the next table…', 'Preparando la próxima mesa…')
         : left == 1
-            ? 'Aguardando 1 mesa terminar…'
-            : 'Aguardando $left mesas terminarem…';
-    return s.copyWith(notice: 'Você venceu sua mesa! 🎉\n$wait');
+            ? tr('Aguardando 1 mesa terminar…', 'Waiting for 1 table to finish…', 'Esperando que termine 1 mesa…')
+            : tr('Aguardando $left mesas terminarem…', 'Waiting for $left tables to finish…',
+                'Esperando que terminen $left mesas…');
+    return s.copyWith(
+        notice: '${tr('Você venceu sua mesa! 🎉', 'You won your table! 🎉', '¡Ganaste tu mesa! 🎉')}\n$wait');
   }
 
   /// `tournament:eliminated` — knocked out, with the place they finished in,
@@ -192,12 +209,15 @@ class GameEvents {
     final where = place == null
         ? ''
         : players == null
-            ? '\nVocê ficou em $placeº lugar.'
-            : '\nVocê ficou em $placeº lugar entre $players.';
+            ? tr('\nVocê ficou em $placeº lugar.', '\nYou finished #$place.', '\nQuedaste en el puesto $place.')
+            : tr('\nVocê ficou em $placeº lugar entre $players.', '\nYou finished #$place of $players.',
+                '\nQuedaste en el puesto $place de $players.');
     return _withDeadline(
       s.copyWith(
         out: true,
-        notice: 'Você quase chegou lá!$where\nContinue competindo nos outros níveis!',
+        notice: tr('Você quase chegou lá!$where\nContinue competindo nos outros níveis!',
+            'So close!$where\nKeep competing in the other levels!',
+            '¡Casi lo logras!$where\n¡Sigue compitiendo en los otros niveles!'),
         isMyTurn: false,
       ),
       null,
@@ -207,7 +227,8 @@ class GameEvents {
   /// `tournament:champion` — the whole tournament is over.
   GameSnapshot champion(GameSnapshot s, Map data) {
     if (data['winnerId'] == userId || s.out) return s.copyWith(finished: true); // the result says it
-    return s.copyWith(finished: true, notice: 'O torneio terminou. Obrigado por participar!');
+    return s.copyWith(finished: true, notice: tr('O torneio terminou. Obrigado por participar!', 'The tournament is over. Thanks for playing!',
+            'El torneo terminó. ¡Gracias por participar!'));
   }
 
   GameSnapshot _withDeadline(GameSnapshot s, DateTime? deadline) => GameSnapshot(

@@ -6,6 +6,7 @@ import '../api/tables_api.dart';
 import '../game/game_connection.dart';
 import '../models/table_info.dart';
 import '../format.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import '../widgets/lucky_wheel.dart';
 import '../widgets/premium.dart';
@@ -83,29 +84,47 @@ class _LobbyScreenState extends State<LobbyScreen> {
         backgroundColor: Brand.surface,
         title: Text(table.name, style: Brand.h3),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(free ? 'Inscrição grátis' : 'Inscrição: ${table.entryLabel}',
+          Text(free
+                  ? tr('Inscrição grátis', 'Free registration', 'Inscripción gratis')
+                  : tr('Inscrição: ${table.entryLabel}', 'Registration: ${table.entryLabel}',
+                      'Inscripción: ${table.entryLabel}'),
               style: Brand.label.copyWith(color: Brand.gold)),
           const SizedBox(height: 8),
           Text(
             free
-                ? 'Promoção: você não paga nada para jogar. O vencedor recebe o prêmio '
-                    'da promoção — assinantes ganham o dobro. O torneio começa no horário '
-                    'marcado.'
-                : 'O valor é debitado da sua carteira ao entrar. O vencedor do '
-                    'torneio recebe o prêmio conforme a ocupação da sala.',
+                ? tr(
+                    'Promoção: você não paga nada para jogar. O vencedor recebe o prêmio '
+                        'da promoção — assinantes ganham o dobro. O torneio começa no horário '
+                        'marcado.',
+                    'Promotion: you pay nothing to play. The winner gets the promotion '
+                        'prize — subscribers win double. The tournament starts at the '
+                        'scheduled time.',
+                    'Promoción: no pagas nada para jugar. El ganador recibe el premio '
+                        'de la promoción — los suscriptores ganan el doble. El torneo empieza '
+                        'a la hora programada.')
+                : tr(
+                    'O valor é debitado da sua carteira ao entrar. O vencedor do '
+                        'torneio recebe o prêmio conforme a ocupação da sala.',
+                    'The amount is charged to your wallet when you join. The tournament '
+                        'winner gets a prize based on how full the room is.',
+                    'El valor se descuenta de tu billetera al entrar. El ganador del '
+                        'torneo recibe el premio según la ocupación de la sala.'),
             style: Brand.caption,
           ),
           if (!free) ...[
             const SizedBox(height: 8),
-            Text('Seu saldo: ${brl(_balance)}', style: Brand.caption),
+            Text(tr('Seu saldo: ${brl(_balance)}', 'Your balance: ${brl(_balance)}', 'Tu saldo: ${brl(_balance)}'),
+                style: Brand.caption),
           ],
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancelar', 'Cancel', 'Cancelar'))),
           TextButton(
             key: const Key('confirmJoinBtn'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(free ? 'Entrar grátis' : 'Entrar e pagar'),
+            child: Text(free
+                ? tr('Entrar grátis', 'Join free', 'Entrar gratis')
+                : tr('Entrar e pagar', 'Pay and join', 'Pagar y entrar')),
           ),
         ],
       ),
@@ -113,7 +132,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
     if (confirmed != true || !mounted) return;
     if (_balance < table.entryCents) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saldo insuficiente. Faça um depósito na Carteira.')));
+        SnackBar(content: Text(tr('Saldo insuficiente. Faça um depósito na Carteira.',
+            'Insufficient balance. Make a deposit in your Wallet.',
+            'Saldo insuficiente. Haz un depósito en la Billetera.'))));
       return;
     }
 
@@ -145,7 +166,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
   Future<int> _shareWin() async {
     final page = '${AppConfig.apiBase}/baixar';
     final quote = Uri.encodeComponent(
-        'Acabei de vencer um torneio no CAPA CONTEST! Baixe e venha jogar: $page');
+        tr('Acabei de vencer um torneio no CAPA CONTEST! Baixe e venha jogar: $page',
+            'I just won a tournament on CAPA CONTEST! Download and come play: $page',
+            '¡Acabo de ganar un torneo en CAPA CONTEST! Descárgalo y ven a jugar: $page'));
     await launchUrl(
       Uri.parse('https://www.facebook.com/sharer/sharer.php'
           '?u=${Uri.encodeComponent(page)}&quote=$quote'),
@@ -161,12 +184,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
     return Scaffold(
       appBar: AppBar(
         // Keep the "Mesas" title (test anchor) but as a brand wordmark row.
-        title: const Text('Mesas'),
+        title: Text(tr('Mesas', 'Tables', 'Mesas')),
         actions: [
           IconButton(
             key: const Key('rankingsBtn'),
             icon: const Icon(Icons.emoji_events_outlined, color: Brand.gold),
-            tooltip: 'Ranking',
+            tooltip: tr('Ranking', 'Leaderboard', 'Clasificación'),
             onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -201,7 +224,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     MaterialPageRoute(
                         builder: (_) => SoloSetupScreen(session: widget.session)))),
                 const SizedBox(height: 24),
-                const SectionHeader('Salas (online)'),
+                SectionHeader(tr('Salas (online)', 'Rooms (online)', 'Salas (en línea)')),
                 const SizedBox(height: 12),
                 FutureBuilder<List<TableInfo>>(
                   future: _future,
@@ -260,7 +283,7 @@ class _Header extends StatelessWidget {
           Row(children: [
             const Icon(Icons.workspace_premium, size: 13, color: Brand.gold),
             const SizedBox(width: 4),
-            Text('Membro', style: Brand.micro.copyWith(color: Brand.gold)),
+            Text(tr('Membro', 'Member', 'Miembro'), style: Brand.micro.copyWith(color: Brand.gold)),
           ]),
         ]),
       ),
@@ -288,11 +311,12 @@ class _FeaturedCard extends StatelessWidget {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('JOGAR SOLO', style: Brand.micro.copyWith(color: Brand.gold)),
+              Text(tr('JOGAR SOLO', 'PLAY SOLO', 'JUGAR SOLO'), style: Brand.micro.copyWith(color: Brand.gold)),
               const SizedBox(height: 6),
               const Text('Texas Hold’em vs Bots', style: Brand.h2),
               const SizedBox(height: 4),
-              Text('Offline, sem espera — jogue agora', style: Brand.caption),
+              Text(tr('Offline, sem espera — jogue agora', 'Offline, no waiting — play now', 'Sin conexión, sin espera — juega ya'),
+                  style: Brand.caption),
             ]),
           ),
           const SizedBox(width: 12),
@@ -327,7 +351,8 @@ class _RoomCard extends StatelessWidget {
             Text(table.name, style: Brand.h3),
             const SizedBox(height: 3),
             // Keep "Entrada R$ X,XX" text (test anchor).
-            Text('Entrada ${table.entryLabel}', style: Brand.caption),
+            Text(tr('Entrada ${table.entryLabel}', 'Entry ${table.entryLabel}', 'Entrada ${table.entryLabel}'),
+                style: Brand.caption),
             const SizedBox(height: 8),
             Row(children: [
               FillDots(filled: table.players, total: table.maxSeats),
@@ -341,7 +366,7 @@ class _RoomCard extends StatelessWidget {
             ? Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(color: Brand.surface2, borderRadius: BorderRadius.circular(12)),
-                child: Text('CHEIA', style: Brand.micro.copyWith(color: Brand.textSec)),
+                child: Text(tr('CHEIA', 'FULL', 'LLENA'), style: Brand.micro.copyWith(color: Brand.textSec)),
               )
             : const Icon(Icons.chevron_right, color: Brand.textTer),
       ]),
@@ -382,12 +407,12 @@ class _BottomNav extends StatelessWidget {
       ),
       padding: const EdgeInsets.only(top: 8, bottom: 16),
       child: Row(children: [
-        item(Icons.grid_view_rounded, 'Salas', true, null),
-        item(Icons.emoji_events_outlined, 'Torneios', false,
+        item(Icons.grid_view_rounded, tr('Salas', 'Rooms', 'Salas'), true, null),
+        item(Icons.emoji_events_outlined, tr('Torneios', 'Tournaments', 'Torneos'), false,
             () => go(TournamentsScreen(session: session, authApi: authApi))),
-        item(Icons.account_balance_wallet_outlined, 'Carteira', false,
+        item(Icons.account_balance_wallet_outlined, tr('Carteira', 'Wallet', 'Billetera'), false,
             () => go(WalletScreen(session: session, authApi: authApi))),
-        item(Icons.person_outline, 'Perfil', false,
+        item(Icons.person_outline, tr('Perfil', 'Profile', 'Perfil'), false,
             () => go(ProfileScreen(session: session, authApi: authApi))),
       ]),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Quick reactions at the table (client, 2026-10). Friendly only, and the same
@@ -21,22 +22,22 @@ const emotes = <String, String>{
   'capa': '', // the CAPA mascot celebrating, drawn from assets/emotes
 };
 
-/// What screen readers say for each reaction.
-const emoteLabels = <String, String>{
-  'wave': 'Oi',
-  'smile': 'Feliz',
-  'laugh': 'Risada',
-  'wow': 'Surpreso',
-  'sweat': 'Ufa',
-  'think': 'Pensando',
-  'cool': 'Confiante',
-  'sad': 'Que azar',
-  'clap': 'Aplausos',
-  'thumbs': 'Boa jogada',
-  'fire': 'Pegando fogo',
-  'luck': 'Boa sorte',
-  'capa': 'Comemoração CAPA',
-};
+/// What screen readers say for each reaction (in the player's language).
+Map<String, String> get emoteLabels => <String, String>{
+      'wave': tr('Oi', 'Hi', 'Hola'),
+      'smile': tr('Feliz', 'Happy', 'Feliz'),
+      'laugh': tr('Risada', 'Laugh', 'Risa'),
+      'wow': tr('Surpreso', 'Surprised', 'Sorprendido'),
+      'sweat': tr('Ufa', 'Phew', 'Uf'),
+      'think': tr('Pensando', 'Thinking', 'Pensando'),
+      'cool': tr('Confiante', 'Confident', 'Confiado'),
+      'sad': tr('Que azar', 'Bad luck', 'Qué mala suerte'),
+      'clap': tr('Aplausos', 'Applause', 'Aplausos'),
+      'thumbs': tr('Boa jogada', 'Nice play', 'Buena jugada'),
+      'fire': tr('Pegando fogo', 'On fire', 'En llamas'),
+      'luck': tr('Boa sorte', 'Good luck', 'Buena suerte'),
+      'capa': tr('Comemoração CAPA', 'CAPA celebration', 'Celebración CAPA'),
+    };
 
 /// One reaction, as an emoji or (for "capa") the mascot.
 class EmoteGlyph extends StatelessWidget {
@@ -70,7 +71,7 @@ class EmotePicker extends StatelessWidget {
               height: 4,
               decoration: BoxDecoration(color: Brand.border, borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 12),
-          Text('Reagir', style: Brand.h3),
+          Text(tr('Reagir', 'React', 'Reaccionar'), style: Brand.h3),
           const SizedBox(height: 12),
           Wrap(
             alignment: WrapAlignment.center,

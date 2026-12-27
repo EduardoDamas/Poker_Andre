@@ -1,6 +1,8 @@
 // Texas Hold'em hand evaluator — Dart port of backend/src/poker/hand-evaluator.dart.
 // `evaluate` returns a comparable key [category, ...tieBreakers]; higher wins.
 
+import '../l10n/l10n.dart';
+
 enum HandCategory {
   highCard,
   pair,
@@ -25,17 +27,18 @@ const _categoryValue = {
   HandCategory.straightFlush: 9,
 };
 
-const _categoryName = {
-  HandCategory.highCard: 'Carta alta',
-  HandCategory.pair: 'Par',
-  HandCategory.twoPair: 'Dois pares',
-  HandCategory.threeOfAKind: 'Trinca',
-  HandCategory.straight: 'Sequência',
-  HandCategory.flush: 'Flush',
-  HandCategory.fullHouse: 'Full house',
-  HandCategory.fourOfAKind: 'Quadra',
-  HandCategory.straightFlush: 'Straight flush',
-};
+/// The hand's name in the player's language.
+String _categoryName(HandCategory cat) => switch (cat) {
+      HandCategory.highCard => tr('Carta alta', 'High card', 'Carta alta'),
+      HandCategory.pair => tr('Par', 'Pair', 'Par'),
+      HandCategory.twoPair => tr('Dois pares', 'Two pair', 'Doble par'),
+      HandCategory.threeOfAKind => tr('Trinca', 'Three of a kind', 'Trío'),
+      HandCategory.straight => tr('Sequência', 'Straight', 'Escalera'),
+      HandCategory.flush => tr('Flush', 'Flush', 'Color'),
+      HandCategory.fullHouse => tr('Full house', 'Full house', 'Full'),
+      HandCategory.fourOfAKind => tr('Quadra', 'Four of a kind', 'Póker'),
+      HandCategory.straightFlush => tr('Straight flush', 'Straight flush', 'Escalera de color'),
+    };
 
 const _rankValue = {
   '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
@@ -44,9 +47,11 @@ const _rankValue = {
 
 class HandResult {
   final HandCategory category;
-  final String name;
   final List<int> key; // [categoryValue, ...tieBreakers]
-  HandResult(this.category, this.name, this.key);
+  HandResult(this.category, this.key);
+
+  /// Shown to the player, so in the current language (read when displayed).
+  String get name => _categoryName(category);
 }
 
 int _rankOf(String card) => _rankValue[card[0]]!;
@@ -76,7 +81,7 @@ List<int> _ranksWithCount(Map<int, int> counts, int n) {
 }
 
 HandResult _result(HandCategory cat, List<int> tie) =>
-    HandResult(cat, _categoryName[cat]!, [_categoryValue[cat]!, ...tie]);
+    HandResult(cat, [_categoryValue[cat]!, ...tie]);
 
 /// Evaluate the best 5-card hand from 5–7 cards.
 HandResult evaluate(List<String> cards) {

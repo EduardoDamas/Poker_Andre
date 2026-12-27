@@ -1,6 +1,7 @@
 import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { LangExceptionFilter } from './i18n/lang.filter';
 import { PrismaModule } from './prisma/prisma.module';
 import { WalletModule } from './wallet/wallet.module';
 import { WalletHttpModule } from './wallet/wallet-http.module';
@@ -49,6 +50,8 @@ import { LegalController } from './legal.controller';
         forbidNonWhitelisted: true,
       }),
     },
+    // Error messages in the player's language (X-Lang from the app).
+    { provide: APP_FILTER, useClass: LangExceptionFilter },
   ],
 })
 export class AppModule {}

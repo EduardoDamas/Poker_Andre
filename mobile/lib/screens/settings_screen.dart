@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../api/auth_api.dart';
 import '../config.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
+import '../widgets/lang_picker.dart';
 import '../widgets/premium.dart';
 import 'limits_screen.dart';
 import 'login_screen.dart';
@@ -26,7 +28,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Configurações')),
+      appBar: AppBar(title: Text(tr('Configurações', 'Settings', 'Configuración'))),
       body: Container(
         decoration: const BoxDecoration(
           gradient: Brand.obsidianGrad,
@@ -39,37 +41,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            _section('Jogo'),
-            _toggle('Som', _sound, (v) => setState(() => _sound = v)),
-            _toggle('Vibração', _haptics, (v) => setState(() => _haptics = v)),
-            _toggle('Animações', _animations, (v) => setState(() => _animations = v)),
+            // Changing language restarts the app from the splash, so it is
+            // offered only here (from the profile), not from the table.
+            if (widget.session != null) ...[
+              _section(tr('Idioma', 'Language', 'Idioma')),
+              const Align(alignment: Alignment.centerLeft, child: LangPicker()),
+              const SizedBox(height: 16),
+            ],
+            _section(tr('Jogo', 'Game', 'Juego')),
+            _toggle(tr('Som', 'Sound', 'Sonido'), _sound, (v) => setState(() => _sound = v)),
+            _toggle(tr('Vibração', 'Vibration', 'Vibración'), _haptics, (v) => setState(() => _haptics = v)),
+            _toggle(tr('Animações', 'Animations', 'Animaciones'), _animations, (v) => setState(() => _animations = v)),
             const SizedBox(height: 16),
-            _section('Notificações'),
+            _section(tr('Notificações', 'Notifications', 'Notificaciones')),
             _toggle('Push', _notifications, (v) => setState(() => _notifications = v)),
             const SizedBox(height: 16),
-            _section('Jogo responsável'),
-            _link('Regulamento dos torneios', Icons.gavel_outlined,
+            _section(tr('Jogo responsável', 'Responsible gaming', 'Juego responsable')),
+            _link(tr('Regulamento dos torneios', 'Tournament rules', 'Reglamento de los torneos'), Icons.gavel_outlined,
                 url: '${AppConfig.apiBase}/legal/regulamento'),
-            _link('Autoexclusão e limites', Icons.block_outlined, onTap: () {
+            _link(tr('Autoexclusão e limites', 'Self-exclusion and limits', 'Autoexclusión y límites'), Icons.block_outlined, onTap: () {
               final session = widget.session;
               if (session == null) {
-                _info('Autoexclusão e limites',
-                    'Abra pelo Perfil → Configurações para definir seus limites de depósito '
-                    'ou ativar a autoexclusão.');
+                _info(
+                    tr('Autoexclusão e limites', 'Self-exclusion and limits', 'Autoexclusión y límites'),
+                    tr('Abra pelo Perfil → Configurações para definir seus limites de depósito '
+                            'ou ativar a autoexclusão.',
+                        'Open Profile → Settings to set your deposit limits '
+                            'or turn on self-exclusion.',
+                        'Abre Perfil → Configuración para definir tus límites de depósito '
+                            'o activar la autoexclusión.'));
                 return;
               }
               Navigator.push(context,
                   MaterialPageRoute(builder: (_) => LimitsScreen(session: session)));
             }),
             const SizedBox(height: 16),
-            _section('Sobre'),
-            _link('Termos de uso', Icons.description_outlined,
+            _section(tr('Sobre', 'About', 'Acerca de')),
+            _link(tr('Termos de uso', 'Terms of use', 'Términos de uso'), Icons.description_outlined,
                 url: '${AppConfig.apiBase}/legal/termos'),
-            _link('Privacidade', Icons.lock_outline,
+            _link(tr('Privacidade', 'Privacy', 'Privacidad'), Icons.lock_outline,
                 url: '${AppConfig.apiBase}/legal/privacidade'),
-            _link('Versão ${AppConfig.appVersion}', Icons.info_outline),
+            _link(tr('Versão ${AppConfig.appVersion}', 'Version ${AppConfig.appVersion}', 'Versión ${AppConfig.appVersion}'), Icons.info_outline),
             const SizedBox(height: 24),
-            GradientButton('Sair da conta',
+            GradientButton(tr('Sair da conta', 'Log out', 'Cerrar sesión'),
                 key: const Key('logoutBtn'),
                 variant: BtnVariant.danger,
                 icon: Icons.logout,
@@ -99,7 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Não foi possível abrir o link.')));
+          .showSnackBar(SnackBar(content: Text(tr('Não foi possível abrir o link.', 'Could not open the link.', 'No se pudo abrir el enlace.'))));
     }
   }
 
@@ -110,7 +124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: Text(title, style: Brand.h3),
           content: Text(body, style: Brand.body),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Entendi')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Entendi', 'Got it', 'Entendido'))),
           ],
         ),
       );

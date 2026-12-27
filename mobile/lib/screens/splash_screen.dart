@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../api/auth_api.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'lobby_screen.dart';
 import 'login_screen.dart';
@@ -83,7 +84,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 const SizedBox(height: 18),
                 const _SuitDivider(),
                 const SizedBox(height: 14),
-                Text('Torneios Digitais de Cartas e Tabuleiro',
+                Text(
+                    tr('Torneios Digitais de Cartas e Tabuleiro', 'Digital Card & Board Game Tournaments',
+                        'Torneos Digitales de Cartas y Tablero'),
                     textAlign: TextAlign.center, style: Brand.caption.copyWith(color: Brand.textSec)),
                 const Spacer(flex: 3),
                 const SizedBox(
@@ -91,7 +94,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2.5, color: Brand.crimson),
                 ),
                 const SizedBox(height: 12),
-                Text('Carregando…', style: Brand.micro.copyWith(color: Brand.textTer)),
+                Text(tr('Carregando…', 'Loading…', 'Cargando…'), style: Brand.micro.copyWith(color: Brand.textTer)),
                 const SizedBox(height: 28),
               ],
             ),

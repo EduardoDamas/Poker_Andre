@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config.dart';
+import '../l10n/l10n.dart';
 import 'session_store.dart';
 
 /// Result of a successful OTP verification.
@@ -29,7 +30,7 @@ class AuthApi {
 
   AuthApi({String? baseUrl, http.Client? client})
       : baseUrl = baseUrl ?? AppConfig.apiBase,
-        _client = client ?? http.Client();
+        _client = client ?? LangClient();
 
   Uri _u(String path) => Uri.parse('$baseUrl$path');
 
@@ -43,11 +44,11 @@ class AuthApi {
     try {
       return await req().timeout(_timeout);
     } on TimeoutException {
-      throw AuthException('Servidor não respondeu. Verifique sua conexão.');
+      throw AuthException(tr('Servidor não respondeu. Verifique sua conexão.', 'The server did not respond. Check your connection.', 'El servidor no respondió. Revisa tu conexión.'));
     } on http.ClientException {
       // Also covers a dead socket: package:http wraps SocketException in a
       // ClientException, so no dart:io here — the same code builds for the web.
-      throw AuthException('Sem conexão com o servidor.');
+      throw AuthException(tr('Sem conexão com o servidor.', 'No connection to the server.', 'Sin conexión con el servidor.'));
     }
   }
 
@@ -100,10 +101,10 @@ class AuthApi {
           body: jsonEncode({'phone': phone}),
         ));
     if (res.statusCode == 429) {
-      throw AuthException('Too many requests. Please wait a minute.');
+      throw AuthException(tr('Muitas tentativas. Aguarde um minuto.', 'Too many requests. Please wait a minute.', 'Demasiados intentos. Espera un minuto.'));
     }
     if (res.statusCode != 200) {
-      throw AuthException('Could not send the code. Check the number.');
+      throw AuthException(tr('Não foi possível enviar o código. Confira o número.', 'Could not send the code. Check the number.', 'No se pudo enviar el código. Revisa el número.'));
     }
   }
 
@@ -115,7 +116,7 @@ class AuthApi {
           body: jsonEncode({'phone': phone, 'code': code}),
         ));
     if (res.statusCode != 200) {
-      throw AuthException('Invalid or expired code.');
+      throw AuthException(tr('Código inválido ou expirado.', 'Invalid or expired code.', 'Código inválido o vencido.'));
     }
     return _keep(jsonDecode(res.body) as Map<String, dynamic>);
   }
@@ -128,7 +129,7 @@ class AuthApi {
           body: jsonEncode({'phone': phone, 'password': password}),
         ));
     if (res.statusCode != 200) {
-      throw AuthException('Telefone ou senha inválidos.');
+      throw AuthException(tr('Telefone ou senha inválidos.', 'Invalid phone or password.', 'Teléfono o contraseña inválidos.'));
     }
     return _keep(jsonDecode(res.body) as Map<String, dynamic>);
   }
@@ -142,10 +143,10 @@ class AuthApi {
           body: jsonEncode({'phone': phone}),
         ));
     if (res.statusCode == 429) {
-      throw AuthException('Muitas tentativas. Aguarde um minuto e tente de novo.');
+      throw AuthException(tr('Muitas tentativas. Aguarde um minuto e tente de novo.', 'Too many attempts. Wait a minute and try again.', 'Demasiados intentos. Espera un minuto e inténtalo de nuevo.'));
     }
     if (res.statusCode != 200) {
-      throw AuthException('Não foi possível enviar o código. Confira o número.');
+      throw AuthException(tr('Não foi possível enviar o código. Confira o número.', 'Could not send the code. Check the number.', 'No se pudo enviar el código. Revisa el número.'));
     }
   }
 
@@ -157,10 +158,10 @@ class AuthApi {
           body: jsonEncode({'phone': phone, 'code': code, 'password': password}),
         ));
     if (res.statusCode == 400) {
-      throw AuthException('A senha precisa ter pelo menos 6 caracteres.');
+      throw AuthException(tr('A senha precisa ter pelo menos 6 caracteres.', 'Password must be at least 6 characters.', 'La contraseña debe tener al menos 6 caracteres.'));
     }
     if (res.statusCode != 200) {
-      throw AuthException('Código inválido ou expirado.');
+      throw AuthException(tr('Código inválido ou expirado.', 'Invalid or expired code.', 'Código inválido o vencido.'));
     }
     return _keep(jsonDecode(res.body) as Map<String, dynamic>);
   }
@@ -195,13 +196,13 @@ class AuthApi {
     if (res.statusCode == 409) {
       final body = jsonDecode(res.body) as Map<String, dynamic>;
       final msg = '${body['message']}';
-      if (msg.contains('phone')) throw AuthException('Este telefone já está cadastrado.');
-      if (msg.contains('cpf')) throw AuthException('Este CPF já está cadastrado.');
-      throw AuthException('Conta já existente.');
+      if (msg.contains('phone')) throw AuthException(tr('Este telefone já está cadastrado.', 'This phone is already registered.', 'Este teléfono ya está registrado.'));
+      if (msg.contains('cpf')) throw AuthException(tr('Este CPF já está cadastrado.', 'This CPF is already registered.', 'Este CPF ya está registrado.'));
+      throw AuthException(tr('Conta já existente.', 'Account already exists.', 'La cuenta ya existe.'));
     }
     if (res.statusCode != 201) {
       final body = jsonDecode(res.body) as Map<String, dynamic>;
-      throw AuthException('${body['message'] ?? 'Erro ao cadastrar.'}');
+      throw AuthException('${body['message'] ?? tr('Erro ao cadastrar.', 'Sign-up failed.', 'Error al registrarte.')}');
     }
   }
 
@@ -209,7 +210,7 @@ class AuthApi {
   /// many signed up with it. Throws [AuthException] when unavailable.
   Future<({String code, int invited})> fetchReferral(String token) async {
     final res = await _send(() => _client.get(_u('/auth/referral'), headers: {'Authorization': 'Bearer $token'}));
-    if (res.statusCode != 200) throw AuthException('Código indisponível no momento.');
+    if (res.statusCode != 200) throw AuthException(tr('Código indisponível no momento.', 'Code unavailable right now.', 'Código no disponible por ahora.'));
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     return (code: '${body['code']}', invited: (body['invited'] as num?)?.toInt() ?? 0);
   }
@@ -231,7 +232,7 @@ class AuthApi {
           body: jsonEncode(body),
         ));
     if (res.statusCode != 201 && res.statusCode != 200) {
-      throw AuthException('Não foi possível registrar o depósito.');
+      throw AuthException(tr('Não foi possível registrar o depósito.', 'Could not register the deposit.', 'No se pudo registrar el depósito.'));
     }
   }
 
@@ -246,13 +247,13 @@ class AuthApi {
           body: jsonEncode({'amountCents': amountCents}),
         ));
     if (res.statusCode == 400) {
-      throw AuthException('Pagamento indisponível no momento.');
+      throw AuthException(tr('Pagamento indisponível no momento.', 'Payment unavailable right now.', 'Pago no disponible por ahora.'));
     }
     if (res.statusCode != 201 && res.statusCode != 200) {
-      throw AuthException('Não foi possível iniciar o pagamento.');
+      throw AuthException(tr('Não foi possível iniciar o pagamento.', 'Could not start the payment.', 'No se pudo iniciar el pago.'));
     }
     final url = (jsonDecode(res.body) as Map<String, dynamic>)['url'] as String?;
-    if (url == null || url.isEmpty) throw AuthException('Link de pagamento indisponível.');
+    if (url == null || url.isEmpty) throw AuthException(tr('Link de pagamento indisponível.', 'Payment link unavailable.', 'Enlace de pago no disponible.'));
     return url;
   }
 
@@ -264,10 +265,10 @@ class AuthApi {
           body: jsonEncode({'amountCents': amountCents, 'pixKey': pixKey}),
         ));
     if (res.statusCode == 400) {
-      throw AuthException('Saldo insuficiente ou dados inválidos.');
+      throw AuthException(tr('Saldo insuficiente ou dados inválidos.', 'Insufficient balance or invalid details.', 'Saldo insuficiente o datos inválidos.'));
     }
     if (res.statusCode != 201 && res.statusCode != 200) {
-      throw AuthException('Não foi possível solicitar o saque.');
+      throw AuthException(tr('Não foi possível solicitar o saque.', 'Could not request the withdrawal.', 'No se pudo solicitar el retiro.'));
     }
   }
 

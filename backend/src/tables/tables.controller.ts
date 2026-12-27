@@ -1,4 +1,5 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Headers, UseGuards } from '@nestjs/common';
+import { langOf } from '../i18n/i18n';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TablesService, TableInfo } from './tables.service';
 
@@ -9,7 +10,7 @@ export class TablesController {
   constructor(private readonly tables: TablesService) {}
 
   @Get()
-  list(): Promise<TableInfo[]> {
-    return this.tables.list();
+  list(@Headers('x-lang') lang?: string): Promise<TableInfo[]> {
+    return this.tables.list(langOf(lang));
   }
 }

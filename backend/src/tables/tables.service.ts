@@ -3,6 +3,20 @@ import { TableService } from '../realtime/table.service';
 import { PLAN_LABEL, PromoService, promoRoomId } from '../promo/promo.service';
 import { PromoBrackets } from '../promo/promo-bracket';
 import { promoWhen } from '../promo/promo-format';
+import type { Lang } from '../i18n/i18n';
+
+/** Room-name words in the player's language. */
+const WORDS: Record<Lang, { level: string; free: string; plan: (label: string) => string }> = {
+  pt: { level: 'Nível', free: 'GRÁTIS', plan: (p) => `PLANO ${p}` },
+  en: { level: 'Level', free: 'FREE', plan: (p) => `${p} PLAN` },
+  es: { level: 'Nivel', free: 'GRATIS', plan: (p) => `PLAN ${p}` },
+};
+
+const PLAN_WORD: Record<Lang, Record<string, string>> = {
+  pt: {},
+  en: { MONTHLY: 'MONTHLY', QUARTERLY: 'QUARTERLY', SEMIANNUAL: 'SEMIANNUAL', ANNUAL: 'ANNUAL' },
+  es: { MONTHLY: 'MENSUAL', QUARTERLY: 'TRIMESTRAL', SEMIANNUAL: 'SEMESTRAL', ANNUAL: 'ANUAL' },
+};
 
 /**
  * Lobby catalog of joinable Poker rooms (Phase 1).
@@ -55,7 +69,8 @@ export class TablesService {
    * weeks before — the app renders whatever rooms it is sent, so every version
    * announces it. Its room only lets players in from 30 minutes before.
    */
-  async list(): Promise<TableInfo[]> {
+  async list(lang: Lang = 'pt'): Promise<TableInfo[]> {
+    const w = WORDS[lang];
     const promos = (await this.promo.announcedEvents())
       .filter((event) => !this.brackets.get(promoRoomId(event.id))?.finished)
       // A rehearsal is not advertised: it shows only while its room is open.
@@ -66,8 +81,8 @@ export class TablesService {
         return {
           id,
           name: event.requiredPlan
-            ? `${event.name} — PLANO ${PLAN_LABEL[event.requiredPlan].toUpperCase()} · ${promoWhen(event.startsAt)}`
-            : `${event.name} — GRÁTIS · ${promoWhen(event.startsAt)}`,
+            ? `${event.name} — ${w.plan(PLAN_WORD[lang][event.requiredPlan] ?? PLAN_LABEL[event.requiredPlan].toUpperCase())} · ${promoWhen(event.startsAt, lang)}`
+            : `${event.name} — ${w.free} · ${promoWhen(event.startsAt, lang)}`,
           level: 0,
           entryCents: 0,
           // Places, not seats: the bracket spreads them over up to 10 tables.
@@ -79,7 +94,7 @@ export class TablesService {
       const live = this.realtime.getTable(room.id);
       return {
         id: room.id,
-        name: room.name,
+        name: room.name.replace('Nível', w.level),
         level: room.level,
         entryCents: room.entryCents,
         maxSeats: MAX_SEATS,

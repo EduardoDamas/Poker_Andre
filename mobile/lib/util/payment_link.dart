@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Forces the browser path in tests (where kIsWeb is false).
@@ -22,7 +23,7 @@ bool get paymentsInBrowser => paymentLinkWebOverride ?? kIsWeb;
 Future<bool> openPaymentPage(
   BuildContext context,
   String url, {
-  String title = 'Pagamento pronto',
+  String? title,
   String? message,
 }) async {
   final uri = Uri.parse(url);
@@ -37,15 +38,21 @@ Future<bool> openPaymentPage(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: Brand.surface,
-      title: Text(title, style: Brand.h3),
+      title: Text(title ?? tr('Pagamento pronto', 'Payment ready', 'Pago listo'), style: Brand.h3),
       content: Text(
         '${message == null ? '' : '$message\n\n'}'
-        'O pagamento abre numa nova aba, na página segura da InfinitePay. '
-        'Depois de pagar, é só voltar para esta aba.',
+        '${tr(
+          'O pagamento abre numa nova aba, na página segura da InfinitePay. '
+              'Depois de pagar, é só voltar para esta aba.',
+          'The payment opens in a new tab, on the secure InfinitePay page. '
+              'After paying, just come back to this tab.',
+          'El pago se abre en una nueva pestaña, en la página segura de InfinitePay. '
+              'Después de pagar, solo vuelve a esta pestaña.',
+        )}',
         style: Brand.body,
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancelar', 'Cancel', 'Cancelar'))),
         TextButton(
           key: const Key('openPaymentBtn'),
           onPressed: () async {
@@ -57,7 +64,7 @@ Future<bool> openPaymentPage(
             } catch (_) {}
             if (ctx.mounted) Navigator.pop(ctx, ok);
           },
-          child: const Text('Abrir pagamento', style: TextStyle(color: Brand.gold, fontWeight: FontWeight.w800)),
+          child: Text(tr('Abrir pagamento', 'Open payment', 'Abrir pago'), style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w800)),
         ),
       ],
     ),

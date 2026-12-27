@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Post, UseGuards } from '@nestjs/common';
+import { langOf, translate } from '../i18n/i18n';
 import { IsIn, IsInt, Min } from 'class-validator';
 import { JwtAuthGuard, JwtPayload } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -21,8 +22,16 @@ export class PointsController {
 
   /** Balances, streak, today's spin, wheel layout, milestones, history. */
   @Get('me')
-  me(@CurrentUser() user: JwtPayload) {
-    return this.points.status(user.sub);
+  async me(@CurrentUser() user: JwtPayload, @Headers('x-lang') langHeader?: string) {
+    const status = await this.points.status(user.sub);
+    const lang = langOf(langHeader);
+    if (lang === 'pt') return status;
+    // Wheel slices and history lines are stored/written in Portuguese.
+    return {
+      ...status,
+      wheel: status.wheel.map((w) => ({ ...w, label: translate(w.label, lang) })),
+      history: status.history.map((h) => ({ ...h, memo: h.memo == null ? h.memo : translate(h.memo, lang) })),
+    };
   }
 
   /** Convert paid ⇄ free at 1:1000. */

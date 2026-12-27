@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../api/auth_api.dart';
 import '../api/tables_api.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
+import '../widgets/lang_picker.dart';
 import '../widgets/premium.dart';
 import 'forgot_password_screen.dart';
 import 'lobby_screen.dart';
@@ -47,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final phone = _phone.text.trim();
     final password = _password.text;
     if (phone.isEmpty || password.isEmpty) {
-      setState(() => _error = 'Informe telefone e senha.');
+      setState(() => _error = tr('Informe telefone e senha.', 'Enter your phone and password.', 'Ingresa tu teléfono y contraseña.'));
       return;
     }
     setState(() { _busy = true; _error = null; });
@@ -78,6 +80,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Center(child: LangPicker()),
+                  const SizedBox(height: 20),
                   Image.asset('assets/brand/logo-symbol.png',
                       height: 104,
                       filterQuality: FilterQuality.high,
@@ -85,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 14),
                   const _Wordmark(),
                   const SizedBox(height: 10),
-                  Text('Torneios Digitais de Cartas e Tabuleiro',
+                  Text(tr('Torneios Digitais de Cartas e Tabuleiro', 'Digital Card and Board Game Tournaments', 'Torneos Digitales de Cartas y Tablero'),
                       textAlign: TextAlign.center, style: Brand.caption),
                   const SizedBox(height: 44),
                   TextField(
@@ -93,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _phone,
                     keyboardType: TextInputType.phone,
                     style: Brand.label,
-                    decoration: const InputDecoration(labelText: 'Telefone', hintText: '+5511999998888'),
+                    decoration: InputDecoration(labelText: tr('Telefone', 'Phone', 'Teléfono'), hintText: '+5511999998888'),
                   ),
                   const SizedBox(height: 16),
                   TextField(
@@ -102,10 +106,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscureText: true,
                     style: Brand.label,
                     onSubmitted: (_) => _busy ? null : _login(),
-                    decoration: const InputDecoration(labelText: 'Senha'),
+                    decoration: InputDecoration(labelText: tr('Senha', 'Password', 'Contraseña')),
                   ),
                   const SizedBox(height: 16),
-                  GradientButton('Entrar', key: const Key('loginBtn'), busy: _busy, onPressed: _login),
+                  GradientButton(tr('Entrar', 'Log in', 'Iniciar sesión'), key: const Key('loginBtn'), busy: _busy, onPressed: _login),
                   const SizedBox(height: 12),
                   TextButton(
                     key: const Key('forgotBtn'),
@@ -116,13 +120,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         initialPhone: _phone.text.trim(),
                       ),
                     )),
-                    child: Text('Esqueci minha senha', style: Brand.caption),
+                    child: Text(tr('Esqueci minha senha', 'Forgot my password', 'Olvidé mi contraseña'), style: Brand.caption),
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => RegisterScreen(api: widget.api, initialPhone: _phone.text.trim()),
                     )),
-                    child: Text('Não tem conta? Criar conta',
+                    child: Text(tr('Não tem conta? Criar conta', 'No account? Create one', '¿No tienes cuenta? Crear cuenta'),
                         style: Brand.caption.copyWith(color: Brand.gold)),
                   ),
                   if (_error != null) ...[
@@ -134,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const _Divider(),
                   const SizedBox(height: 20),
                   GradientButton(
-                    'Jogar sem conta  ▶',
+                    tr('Jogar sem conta  ▶', 'Play without an account  ▶', 'Jugar sin cuenta  ▶'),
                     key: const Key('guestBtn'),
                     variant: BtnVariant.gold,
                     onPressed: () => Navigator.of(context).push(
@@ -142,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text('Modo Solo — offline, contra bots, sem internet.',
+                  Text(tr('Modo Solo — offline, contra bots, sem internet.', 'Solo mode — offline, against bots, no internet.', 'Modo solo — sin conexión, contra bots, sin internet.'),
                       textAlign: TextAlign.center, style: Brand.micro.copyWith(color: Brand.textTer)),
                 ],
               ),
@@ -162,7 +166,7 @@ class _Divider extends StatelessWidget {
       const Expanded(child: Divider(color: Color(0x33FFFFFF), thickness: 1)),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Text('ou', style: Brand.micro.copyWith(color: Brand.textTer)),
+        child: Text(tr('ou', 'or', 'o'), style: Brand.micro.copyWith(color: Brand.textTer)),
       ),
       const Expanded(child: Divider(color: Color(0x33FFFFFF), thickness: 1)),
     ]);
