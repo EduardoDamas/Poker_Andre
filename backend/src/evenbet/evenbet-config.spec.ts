@@ -1,0 +1,60 @@
+import { createHash } from 'crypto';
+import {
+  callbackSignature,
+  evenbetConfig,
+  requestSignature,
+  validCallbackSignature,
+} from './evenbet-config';
+import { redirectUrlIn } from './evenbet-session.service';
+import { clientIp } from './evenbet.controller';
+
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+
+describe('Evenbeter settings and signatures', () => {
+  const env = {
+    EVENBET_API_URL: 'https://api.x.test/',
+    EVENBET_CLIENT_ID: 'c',
+    EVENBET_SECRET_KEY: 's',
+    EVENBET_SEAMLESS_KEY: 'k',
+  };
+
+  it('is off until all four keys are set', () => {
+    expect(evenbetConfig({})).toBeNull();
+    expect(evenbetConfig({ ...env, EVENBET_SEAMLESS_KEY: '' })).toBeNull();
+    const c = evenbetConfig({ ...env, EVENBET_ALLOWED_IPS: ' 1.2.3.4 ,5.6.7.8,' })!;
+    expect(c.apiUrl).toBe('https://api.x.test');
+    expect(c.currency).toBe('BRL');
+    expect(c.allowedIps).toEqual(['1.2.3.4', '5.6.7.8']);
+  });
+
+  it('callback signature = sha256(raw body + Seamless Key)', () => {
+    const raw = '{"method":"GetBalance","userId":123456,"currency":"USD"}';
+    expect(callbackSignature(raw, 'k')).toBe(sha(raw + 'k'));
+    expect(validCallbackSignature(Buffer.from(raw), sha(raw + 'k'), 'k')).toBe(true);
+    expect(validCallbackSignature(Buffer.from(raw), sha(raw + 'k').toUpperCase(), 'k')).toBe(true);
+    expect(validCallbackSignature(Buffer.from(raw + ' '), sha(raw + 'k'), 'k')).toBe(false);
+    expect(validCallbackSignature(Buffer.from(raw), undefined, 'k')).toBe(false);
+    expect(validCallbackSignature(Buffer.from(raw), 'short', 'k')).toBe(false);
+  });
+
+  it('request signature = sha256(values sorted by key + Secret Key), clientId and service keys left out', () => {
+    const params = { userId: 'u1', nick: 'Ana', currency: 'BRL', lang: 'pt', authType: 'external', clientId: 'c', sign: 'x' };
+    // sorted keys: authType, currency, lang, nick, userId
+    expect(requestSignature(params, 's')).toBe(sha('externalBRLptAnau1' + 's'));
+  });
+
+  it('finds the lobby link wherever their answer puts it', () => {
+    expect(redirectUrlIn({ 'redirect-url': 'https://a.test/x' })).toBe('https://a.test/x');
+    expect(redirectUrlIn({ data: { attributes: { 'redirect-url': 'https://b.test' } } })).toBe('https://b.test');
+    expect(redirectUrlIn({ data: { redirectUrl: 'https://c.test' } })).toBe('https://c.test');
+    expect(redirectUrlIn({ data: { 'redirect-url': 'javascript:alert(1)' } })).toBeNull();
+    expect(redirectUrlIn(null)).toBeNull();
+  });
+
+  it('reads the caller IP behind the proxy', () => {
+    const req = (h: Record<string, string>, addr = '10.0.0.1') =>
+      ({ headers: h, socket: { remoteAddress: addr } }) as never;
+    expect(clientIp(req({ 'x-forwarded-for': '203.0.113.7, 10.1.1.1' }))).toBe('203.0.113.7');
+    expect(clientIp(req({}, '::ffff:198.51.100.2'))).toBe('198.51.100.2');
+  });
+});

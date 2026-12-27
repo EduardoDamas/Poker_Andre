@@ -15,6 +15,7 @@ import { PointsModule } from './points/points.module';
 import { RankingsModule } from './rankings/rankings.module';
 import { ResponsibleModule } from './responsible/responsible.module';
 import { ResponsibleHttpModule } from './responsible/responsible-http.module';
+import { EvenbetModule } from './evenbet/evenbet.module';
 import { PromoModule } from './promo/promo.module';
 import { HealthController } from './health.controller';
 import { DownloadController } from './download.controller';
@@ -36,6 +37,7 @@ import { LegalController } from './legal.controller';
     RankingsModule,
     ResponsibleModule,
     ResponsibleHttpModule,
+    EvenbetModule,
     PromoModule,
   ],
   controllers: [HealthController, DownloadController, LegalController],

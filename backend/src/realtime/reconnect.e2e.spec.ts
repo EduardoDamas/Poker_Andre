@@ -91,7 +91,9 @@ describe('Reconnection (e2e)', () => {
     const aHoleP = once<{ cards: string[] }>(aSock, 'hand:hole');
     const aStateP = once<{ actingPlayerId: string; board: string[]; street: string }>(aSock, 'game:state');
 
-    aSock.emit('table:join', { tableId, maxSeats: 2 }); // A → seat 0 (SB, acts first)
+    // A must be seated before B asks: both joins await a DB check, so sent
+    // back to back their order is a race.
+    await new Promise((resolve) => aSock.emit('table:join', { tableId, maxSeats: 2 }, resolve)); // A → seat 0 (SB, acts first)
     bSock.emit('table:join', { tableId, maxSeats: 2 }); // B → seat 1, hand starts
 
     const origHole = await aHoleP;

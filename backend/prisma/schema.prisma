@@ -199,6 +199,7 @@ enum AccountType {
   WITHDRAWAL_CLEARING // funds reserved for a pending Pix payout
   EXTERNAL       // counter-account for deposits/withdrawals to the outside world
   PROMOTIONS     // company-funded prizes; its (negative) balance is total promo spend
+  EVENBET        // money at the partner's (Evenbeter) tables: buy-ins in, cash-outs out
 }
 
 // A balanced group of entries. The sum of entry.amountCents MUST be 0.
@@ -224,6 +225,9 @@ enum TxnKind {
   RAKE
   WITHDRAWAL
   ADJUSTMENT      // admin correction (audited)
+  EVENBET_DEBIT   // Evenbeter GetCash: seat buy-in, tournament entry, re-buy
+  EVENBET_CREDIT  // Evenbeter ReturnCash: stand-up, prize, refund
+  EVENBET_ROLLBACK // Evenbeter Rollback: an earlier GetCash/ReturnCash undone
 }
 
 // One signed posting against one account. Positive = credit in, negative = out.

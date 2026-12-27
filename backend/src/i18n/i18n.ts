@@ -146,6 +146,8 @@ const EXACT: Record<string, Pair> = {
   'Hand is already complete.': { en: 'Hand is already complete.', es: 'La mano ya terminó.' },
   'Missing token.': { en: 'Please log in.', es: 'Inicia sesión.' },
 
+  'Pôquer ao vivo indisponível no momento.': { en: 'Live poker unavailable right now.', es: 'Póker en vivo no disponible en este momento.' },
+
   // --- points: wheel slice and history lines
   Nada: { en: 'Nothing', es: 'Nada' },
   'Vitória contra os robôs': { en: 'Win against the bots', es: 'Victoria contra los bots' },

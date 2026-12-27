@@ -6,7 +6,8 @@ import { join } from 'path';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // rawBody: Evenbeter signs its wallet callbacks over the exact bytes sent.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   // Global ValidationPipe is registered via APP_PIPE in AppModule so the same
   // rules apply in e2e tests.
   app.enableCors();

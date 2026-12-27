@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../api/auth_api.dart';
+import '../api/evenbet_api.dart';
 import '../api/points_api.dart';
 import '../api/tables_api.dart';
 import '../game/game_connection.dart';
@@ -23,9 +24,11 @@ class LobbyScreen extends StatefulWidget {
   final AuthSession session;
   final TablesApi api;
   final AuthApi authApi;
-  LobbyScreen({super.key, required this.session, TablesApi? api, AuthApi? authApi})
+  final EvenbetApi evenbetApi;
+  LobbyScreen({super.key, required this.session, TablesApi? api, AuthApi? authApi, EvenbetApi? evenbetApi})
       : api = api ?? TablesApi(),
-        authApi = authApi ?? AuthApi();
+        authApi = authApi ?? AuthApi(),
+        evenbetApi = evenbetApi ?? EvenbetApi();
 
   @override
   State<LobbyScreen> createState() => _LobbyScreenState();
@@ -36,6 +39,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
   int _balance = 0;
   final _pointsApi = PointsApi();
   static bool _wheelOfferedThisSession = false;
+  /// Live poker at the partner: shown only once the server has their keys.
+  bool _livePoker = false;
+  bool _openingLive = false;
 
   @override
   void initState() {
@@ -43,6 +49,30 @@ class _LobbyScreenState extends State<LobbyScreen> {
     _future = widget.api.fetchTables(widget.session.accessToken);
     _fetchBalance();
     _offerDailyWheel();
+    widget.evenbetApi.enabled(widget.session.accessToken).then((on) {
+      if (mounted && on) setState(() => _livePoker = true);
+    });
+  }
+
+  /// Their lobby opens in the browser; the buy-in comes from this wallet.
+  Future<void> _openLivePoker() async {
+    if (_openingLive) return;
+    setState(() => _openingLive = true);
+    try {
+      final url = await widget.evenbetApi.lobbyUrl(widget.session.accessToken);
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } on AuthException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr('Pôquer ao vivo indisponível no momento.', 'Live poker unavailable right now.',
+                'Póker en vivo no disponible en este momento.'))));
+      }
+    } finally {
+      if (mounted) setState(() => _openingLive = false);
+      _fetchBalance();
+    }
   }
 
   /// Daily check-in: when today's spin is still available, the wheel pops up
@@ -223,6 +253,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
                     context,
                     MaterialPageRoute(
                         builder: (_) => SoloSetupScreen(session: widget.session)))),
+                if (_livePoker) ...[
+                  const SizedBox(height: 12),
+                  _LivePokerCard(busy: _openingLive, onTap: _openLivePoker),
+                ],
                 const SizedBox(height: 24),
                 SectionHeader(tr('Salas (online)', 'Rooms (online)', 'Salas (en línea)')),
                 const SizedBox(height: 12),
@@ -328,6 +362,40 @@ class _FeaturedCard extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Live poker at the partner (Evenbeter): cash tables and tournaments with
+/// real players, paid from the CAPA wallet.
+class _LivePokerCard extends StatelessWidget {
+  final bool busy;
+  final VoidCallback onTap;
+  const _LivePokerCard({required this.busy, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      key: const Key('livePokerCard'),
+      onTap: busy ? null : onTap,
+      padding: const EdgeInsets.all(18),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('PÔQUER AO VIVO', 'LIVE POKER', 'PÓKER EN VIVO'), style: Brand.micro.copyWith(color: Brand.gold)),
+            const SizedBox(height: 6),
+            Text(tr('Mesas e torneios com jogadores reais', 'Tables and tournaments with real players',
+                'Mesas y torneos con jugadores reales'), style: Brand.h3),
+            const SizedBox(height: 4),
+            Text(tr('Usa o saldo da sua carteira', 'Uses your wallet balance', 'Usa el saldo de tu billetera'),
+                style: Brand.caption),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        busy
+            ? const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.5))
+            : const Icon(Icons.open_in_new, color: Brand.gold, size: 28),
+      ]),
     );
   }
 }
