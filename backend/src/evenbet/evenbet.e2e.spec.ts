@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
@@ -165,6 +165,29 @@ describe('Evenbeter wallet (e2e)', () => {
     expect((await call({ method: 'GetCash', userId: p.id, amount: -5, currency: 'BRL', transactionId: 'c3' })).body.errorCode).toBe(4);
     expect((await call({ method: 'GetCash', userId: p.id, amount: 1.5, currency: 'BRL', transactionId: 'c4' })).body.errorCode).toBe(4);
     expect((await call({ method: 'Explode', userId: p.id })).body.errorCode).toBe(4);
+    expect(await balanceOf(p.id)).toBe(10000);
+  });
+
+  it('logs which parameter failed (their staging sent currency "BLR")', async () => {
+    const p = await player(10000n);
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      const res = await call({ method: 'ReturnCash', userId: p.id, amount: 10000, currency: 'BLR', transactionId: '243101' });
+      // Their side still gets exactly their standard answer...
+      expect(res.body).toEqual({ errorCode: 4, errorDescription: 'Invalid request params' });
+      // ...and our log says why.
+      expect(warn).toHaveBeenCalledWith('ReturnCash 243101: Invalid request params (currency "BLR" is not BRL)');
+
+      await call({ method: 'GetBalance', userId: 'nobody' });
+      expect(warn).toHaveBeenCalledWith('GetBalance : Player not found (no player "nobody")');
+
+      await call({ method: 'GetBalance', userId: p.id }, { sign: 'bad' });
+      expect(warn.mock.calls.map((c) => String(c[0]))).toContainEqual(
+        expect.stringContaining('Invalid signature (sign does not match the body'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
     expect(await balanceOf(p.id)).toBe(10000);
   });
 

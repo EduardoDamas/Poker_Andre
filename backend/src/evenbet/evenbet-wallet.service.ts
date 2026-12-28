@@ -64,14 +64,15 @@ export class EvenbetWalletService {
   async handle(req: WalletRequest, currency: string): Promise<WalletAnswer> {
     const method = str(req.method);
     const userId = str(req.userId);
-    if (!method || !userId) return fail(EB.INVALID_PARAMS, 'Invalid request params');
+    if (!method) return this.refuse(req, EB.INVALID_PARAMS, 'method missing');
+    if (!userId) return this.refuse(req, EB.INVALID_PARAMS, 'userId missing');
 
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) return fail(EB.PLAYER_NOT_FOUND, 'Player not found');
+    if (!user) return this.refuse(req, EB.PLAYER_NOT_FOUND, `no player ${shown(userId)}`);
 
     // A currency, when sent, must be the wallet's.
     if (req.currency != null && str(req.currency)?.toUpperCase() !== currency) {
-      return fail(EB.INVALID_PARAMS, 'Invalid request params');
+      return this.refuse(req, EB.INVALID_PARAMS, `currency ${shown(req.currency)} is not ${currency}`);
     }
 
     switch (method) {
@@ -84,13 +85,25 @@ export class EvenbetWalletService {
       case 'Rollback':
         return this.rollback(req, userId);
       default:
-        return fail(EB.INVALID_PARAMS, 'Invalid request params');
+        return this.refuse(req, EB.INVALID_PARAMS, `unknown method ${shown(method)}`);
     }
   }
 
+  /**
+   * A refusal in their format (code + their standard description), with the
+   * precise reason in our log — their side only sees the code, so this is
+   * where "which parameter failed?" gets answered.
+   */
+  private refuse(req: WalletRequest, errorCode: number, why: string): WalletAnswer {
+    const description = DESCRIPTIONS[errorCode] ?? 'Invalid request params';
+    this.logger.warn(`${str(req.method) ?? '?'} ${str(req.transactionId) ?? ''}: ${description} (${why})`);
+    return fail(errorCode, description);
+  }
+
   private async getCash(req: WalletRequest, userId: string, blocked: boolean): Promise<WalletAnswer> {
-    const p = moneyParams(req);
-    if (!p) return fail(EB.INVALID_PARAMS, 'Invalid request params');
+    const problem = moneyProblem(req);
+    if (problem) return this.refuse(req, EB.INVALID_PARAMS, problem);
+    const p = moneyParams(req)!;
     if (await this.processed(ref(p.transactionId))) return this.ok(userId, 'Transaction already processed');
 
     // Same gates as our own tables: no real-money play while blocked or
@@ -125,8 +138,9 @@ export class EvenbetWalletService {
   }
 
   private async returnCash(req: WalletRequest, userId: string): Promise<WalletAnswer> {
-    const p = moneyParams(req);
-    if (!p) return fail(EB.INVALID_PARAMS, 'Invalid request params');
+    const problem = moneyProblem(req);
+    if (problem) return this.refuse(req, EB.INVALID_PARAMS, problem);
+    const p = moneyParams(req)!;
     if (await this.processed(ref(p.transactionId))) return this.ok(userId, 'Transaction already processed');
 
     // Always paid, even to a blocked player: it is their money coming back.
@@ -151,24 +165,28 @@ export class EvenbetWalletService {
 
   private async rollback(req: WalletRequest, userId: string): Promise<WalletAnswer> {
     const reference = str(req.referenceTransactionId);
-    if (!reference) return fail(EB.INVALID_PARAMS, 'Invalid request params');
+    if (!reference) return this.refuse(req, EB.INVALID_PARAMS, 'referenceTransactionId missing');
     if (await this.processed(rollbackRef(reference))) return this.ok(userId, 'Transaction already processed');
 
     const original = await this.prisma.ledgerTransaction.findUnique({
       where: { referenceId: ref(reference) },
       include: { entries: { include: { account: true } } },
     });
-    if (!original) return fail(EB.REFERENCE_NOT_FOUND, 'Reference transaction does not exist');
+    if (!original) return this.refuse(req, EB.REFERENCE_NOT_FOUND, `no transaction ${shown(reference)}`);
 
     const playerLeg = original.entries.find((e) => e.account.type === 'PLAYER');
     if (!playerLeg || playerLeg.account.userId !== userId) {
-      return fail(EB.REFERENCE_INCOMPATIBLE, 'Reference transaction has incompatible data');
+      return this.refuse(req, EB.REFERENCE_INCOMPATIBLE, `transaction ${shown(reference)} belongs to another player`);
     }
     // An amount, when sent, must be the original one.
     if (req.amount != null) {
       const amount = cents(req.amount);
       if (amount == null || amount !== abs(playerLeg.amountCents)) {
-        return fail(EB.REFERENCE_INCOMPATIBLE, 'Reference transaction has incompatible data');
+        return this.refuse(
+          req,
+          EB.REFERENCE_INCOMPATIBLE,
+          `amount ${shown(req.amount)}, transaction ${shown(reference)} was ${abs(playerLeg.amountCents)}`,
+        );
       }
     }
 
@@ -237,6 +255,28 @@ function cents(v: unknown): bigint | null {
 }
 
 const abs = (n: bigint) => (n < 0n ? -n : n);
+
+/** Why a GetCash/ReturnCash can't be read (amount, currency, transactionId), or null. */
+export function moneyProblem(req: WalletRequest): string | null {
+  if (req.amount == null) return 'amount missing';
+  if (cents(req.amount) == null) return `amount ${shown(req.amount)} is not whole cents (0 or more)`;
+  if (!str(req.transactionId)) return 'transactionId missing';
+  if (!str(req.currency)) return 'currency missing';
+  return null;
+}
+
+/** A received value, quoted and cut short, for the log. */
+function shown(v: unknown): string {
+  return (JSON.stringify(v) ?? String(v)).slice(0, 60);
+}
+
+/** Their standard description for each code. */
+const DESCRIPTIONS: Record<number, string> = {
+  [EB.PLAYER_NOT_FOUND]: 'Player not found',
+  [EB.INVALID_PARAMS]: 'Invalid request params',
+  [EB.REFERENCE_NOT_FOUND]: 'Reference transaction does not exist',
+  [EB.REFERENCE_INCOMPATIBLE]: 'Reference transaction has incompatible data',
+};
 
 /** GetCash/ReturnCash need amount, currency and transactionId. */
 function moneyParams(req: WalletRequest): { amount: bigint; transactionId: string } | null {

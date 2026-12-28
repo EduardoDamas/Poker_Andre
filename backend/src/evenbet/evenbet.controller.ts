@@ -60,6 +60,11 @@ export class EvenbetController {
       throw new ForbiddenException();
     }
     if (!req.rawBody || !validCallbackSignature(req.rawBody, sign, config.seamlessKey)) {
+      this.logger.warn(
+        `${String(body?.method ?? '?')} ${String(body?.transactionId ?? '')}: Invalid signature (${
+          !req.rawBody ? 'no raw body' : sign ? 'sign does not match the body' : 'no sign header'
+        }; Content-Type ${req.headers['content-type'] ?? 'none'})`,
+      );
       return { errorCode: EB.INVALID_SIGNATURE, errorDescription: 'Invalid signature' };
     }
     return this.wallet.handle(body ?? {}, config.currency);

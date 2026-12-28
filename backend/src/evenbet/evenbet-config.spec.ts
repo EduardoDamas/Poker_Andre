@@ -7,6 +7,7 @@ import {
 } from './evenbet-config';
 import { evenbetNick, nickWithSuffix, redirectUrlIn } from './evenbet-session.service';
 import { clientIp } from './evenbet.controller';
+import { moneyProblem } from './evenbet-wallet.service';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -65,6 +66,17 @@ describe('Evenbeter settings and signatures', () => {
     for (const n of ['João da Silva', 'x'.repeat(60), '😀']) expect(evenbetNick(n)).toMatch(/^[A-Za-z0-9_.-]{1,20}$/);
     expect(nickWithSuffix('Joao_da_Silva', '9e6d1296-2db8-436c')).toBe('Joao_da_Silva_9e6d12');
     expect(nickWithSuffix('x'.repeat(20), 'abcdef12')).toBe('x'.repeat(13) + '_abcdef');
+  });
+
+  it('says which money parameter is wrong', () => {
+    const ok = { amount: 10000, currency: 'BRL', transactionId: '243101' };
+    expect(moneyProblem(ok)).toBeNull();
+    expect(moneyProblem({ ...ok, amount: 0 })).toBeNull();
+    expect(moneyProblem({ ...ok, amount: undefined })).toBe('amount missing');
+    expect(moneyProblem({ ...ok, amount: -5 })).toBe('amount -5 is not whole cents (0 or more)');
+    expect(moneyProblem({ ...ok, amount: '10.5' })).toBe('amount "10.5" is not whole cents (0 or more)');
+    expect(moneyProblem({ ...ok, transactionId: ' ' })).toBe('transactionId missing');
+    expect(moneyProblem({ ...ok, currency: undefined })).toBe('currency missing');
   });
 
   it('reads the caller IP behind the proxy', () => {
