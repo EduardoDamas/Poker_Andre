@@ -49,6 +49,7 @@ export class EvenbetSessionService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/vnd.api+json',
           sign: requestSignature(params, config.secretKey),
         },
         body: new URLSearchParams(params).toString(),
