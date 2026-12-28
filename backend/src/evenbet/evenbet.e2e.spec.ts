@@ -231,8 +231,47 @@ describe('Evenbeter wallet (e2e)', () => {
       const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
       expect(url).toBe(`https://api.evenbet.test/api/web/v2/app/users/${p.id}/session?clientId=capa-test`);
       const sent = Object.fromEntries(new URLSearchParams(init.body as string));
-      expect(sent).toMatchObject({ userId: p.id, lang: 'es', currency: 'BRL', authType: 'external' });
+      // displayName "Jogador N": the space is not allowed there.
+      expect(sent).toMatchObject({ userId: p.id, nick: `Jogador_${counter}`, lang: 'es', currency: 'BRL', authType: 'external' });
       expect((init.headers as Record<string, string>).sign).toBe(requestSignature(sent, KEYS.EVENBET_SECRET_KEY));
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('a nick already taken on their side is retried once with a piece of our id', async () => {
+    const p = await player();
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ errors: [{ detail: 'Display name already exists', status: 422 }] }), { status: 422 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: { attributes: { 'redirect-url': 'https://lobby.evenbet.test/?auth=b' } } }), { status: 200 }),
+      );
+    try {
+      const res = await request(app.getHttpServer()).post('/evenbet/session').set('Authorization', `Bearer ${p.token}`).send({});
+      expect(res.body).toEqual({ url: 'https://lobby.evenbet.test/?auth=b' });
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      const second = Object.fromEntries(new URLSearchParams((fetchSpy.mock.calls[1][1] as RequestInit).body as string));
+      expect(second.nick).toBe(`Jogador_${counter}_${p.id.replace(/-/g, '').slice(0, 6)}`);
+      expect(((fetchSpy.mock.calls[1][1] as RequestInit).headers as Record<string, string>).sign).toBe(
+        requestSignature(second, KEYS.EVENBET_SECRET_KEY),
+      );
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('any other refusal is not retried', async () => {
+    const p = await player();
+    const fetchSpy = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ errors: [{ detail: 'Not Valid Request Signature' }] }), { status: 400 }));
+    try {
+      const res = await request(app.getHttpServer()).post('/evenbet/session').set('Authorization', `Bearer ${p.token}`).send({});
+      expect(res.status).toBe(502);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
     } finally {
       fetchSpy.mockRestore();
     }

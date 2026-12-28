@@ -5,7 +5,7 @@ import {
   requestSignature,
   validCallbackSignature,
 } from './evenbet-config';
-import { redirectUrlIn } from './evenbet-session.service';
+import { evenbetNick, nickWithSuffix, redirectUrlIn } from './evenbet-session.service';
 import { clientIp } from './evenbet.controller';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -53,6 +53,18 @@ describe('Evenbeter settings and signatures', () => {
     expect(redirectUrlIn({ data: { redirectUrl: 'https://c.test' } })).toBe('https://c.test');
     expect(redirectUrlIn({ data: { 'redirect-url': 'javascript:alert(1)' } })).toBeNull();
     expect(redirectUrlIn(null)).toBeNull();
+  });
+
+  it('turns a CAPA name into a nick their API accepts', () => {
+    expect(evenbetNick('João da Silva')).toBe('Joao_da_Silva');
+    expect(evenbetNick('  Zé   Ninguém!! ')).toBe('Ze_Ninguem');
+    expect(evenbetNick('ÁÉÍÓÚ çã')).toBe('AEIOU_ca');
+    expect(evenbetNick('🃏♠')).toBe('Jogador');
+    expect(evenbetNick('a.b-c_d')).toBe('a.b-c_d');
+    expect(evenbetNick('Maria Aparecida dos Santos')).toBe('Maria_Aparecida_dos');
+    for (const n of ['João da Silva', 'x'.repeat(60), '😀']) expect(evenbetNick(n)).toMatch(/^[A-Za-z0-9_.-]{1,20}$/);
+    expect(nickWithSuffix('Joao_da_Silva', '9e6d1296-2db8-436c')).toBe('Joao_da_Silva_9e6d12');
+    expect(nickWithSuffix('x'.repeat(20), 'abcdef12')).toBe('x'.repeat(13) + '_abcdef');
   });
 
   it('reads the caller IP behind the proxy', () => {
