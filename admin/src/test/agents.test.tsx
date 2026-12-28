@@ -55,7 +55,14 @@ describe('Agents tab', () => {
   beforeEach(() => vi.restoreAllMocks());
 
   it('lists agents with their code, referred players and commission', async () => {
-    stubFetch(() => ({ status: 200, body: [joao, { ...joao, id: 'a2', name: 'Maria', code: 'MARIA20', active: false, commissionPct: null, commissionCents: null }] }));
+    // Only the agents list gets the agents: the players' referral table below loads in
+    // parallel, and if it got them too, MARIA20 would show twice whenever it answered first.
+    stubFetch((url) => ({
+      status: 200,
+      body: url.includes('/admin/referrals')
+        ? []
+        : [joao, { ...joao, id: 'a2', name: 'Maria', code: 'MARIA20', active: false, commissionPct: null, commissionCents: null }],
+    }));
     render(<Agents token="tok" onForbidden={() => {}} />);
 
     const row = (await screen.findByText('JOAO10')).closest('tr') as HTMLElement;

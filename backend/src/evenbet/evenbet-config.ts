@@ -6,7 +6,8 @@ import { createHash, timingSafeEqual } from 'crypto';
  * money stays in our ledger and they call us to move it.
  *
  * All settings come from the hosting environment — never the repo (public):
- *   EVENBET_API_URL        their API, e.g. https://xxx.evenbetpoker.com
+ *   EVENBET_API_URL        their API host, e.g. https://xxx.evenbetpoker.com (they hand it
+ *                          out as .../api/web; that suffix is accepted and dropped)
  *   EVENBET_CLIENT_ID      our casino id on their side
  *   EVENBET_SECRET_KEY     signs our session requests
  *   EVENBET_SEAMLESS_KEY   signs their wallet callbacks to us
@@ -26,7 +27,10 @@ export interface EvenbetConfig {
 }
 
 export function evenbetConfig(env: NodeJS.ProcessEnv = process.env): EvenbetConfig | null {
-  const apiUrl = env.EVENBET_API_URL?.trim().replace(/\/+$/, '');
+  // We add /api/web/v2/... ourselves, so a URL given with /api/web must not double it.
+  const apiUrl = env.EVENBET_API_URL?.trim()
+    .replace(/\/+$/, '')
+    .replace(/\/api\/web$/i, '');
   const clientId = env.EVENBET_CLIENT_ID?.trim();
   const secretKey = env.EVENBET_SECRET_KEY?.trim();
   const seamlessKey = env.EVENBET_SEAMLESS_KEY?.trim();

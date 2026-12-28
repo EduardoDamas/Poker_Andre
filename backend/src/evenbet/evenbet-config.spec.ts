@@ -25,6 +25,10 @@ describe('Evenbeter settings and signatures', () => {
     expect(c.apiUrl).toBe('https://api.x.test');
     expect(c.currency).toBe('BRL');
     expect(c.allowedIps).toEqual(['1.2.3.4', '5.6.7.8']);
+    // Their email gives the URL with /api/web already on it.
+    expect(evenbetConfig({ ...env, EVENBET_API_URL: 'https://api.x.test/api/web/' })!.apiUrl).toBe(
+      'https://api.x.test',
+    );
   });
 
   it('callback signature = sha256(raw body + Seamless Key)', () => {
