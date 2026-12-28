@@ -56,5 +56,9 @@ describe('Evenbeter settings and signatures', () => {
       ({ headers: h, socket: { remoteAddress: addr } }) as never;
     expect(clientIp(req({ 'x-forwarded-for': '203.0.113.7, 10.1.1.1' }))).toBe('203.0.113.7');
     expect(clientIp(req({}, '::ffff:198.51.100.2'))).toBe('198.51.100.2');
+    // Railway's edge sets X-Real-IP; a forged X-Forwarded-For must not win over it.
+    expect(
+      clientIp(req({ 'x-real-ip': '198.51.100.9', 'x-forwarded-for': '65.108.14.86' })),
+    ).toBe('198.51.100.9');
   });
 });

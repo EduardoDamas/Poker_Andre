@@ -67,13 +67,18 @@ describe('Evenbeter wallet (e2e)', () => {
   }
 
   /** A callback exactly as their server sends it: JSON, signed over the raw bytes. */
-  function call(body: Record<string, unknown>, opts: { sign?: string; ip?: string } = {}) {
+  function call(
+    body: Record<string, unknown>,
+    opts: { sign?: string; ip?: string; forged?: string } = {},
+  ) {
     const raw = JSON.stringify(body);
     const req = request(app.getHttpServer())
       .post('/evenbet/wallet')
       .set('Content-Type', 'application/json')
       .set('sign', opts.sign ?? callbackSignature(raw, KEYS.EVENBET_SEAMLESS_KEY));
-    if (opts.ip) req.set('X-Forwarded-For', opts.ip);
+    // Railway's edge sets X-Real-IP to the address it saw; X-Forwarded-For is what a caller may forge.
+    if (opts.ip) req.set('X-Real-IP', opts.ip);
+    if (opts.forged) req.set('X-Forwarded-For', opts.forged);
     return req.send(raw);
   }
 
@@ -178,6 +183,11 @@ describe('Evenbeter wallet (e2e)', () => {
     process.env.EVENBET_ALLOWED_IPS = '203.0.113.7, 203.0.113.8';
     const p = await player(500n);
     expect((await call({ method: 'GetBalance', userId: p.id }, { ip: '198.51.100.1' })).status).toBe(403);
+    const forged = await call(
+      { method: 'GetBalance', userId: p.id },
+      { ip: '198.51.100.1', forged: '203.0.113.8' },
+    );
+    expect(forged.status).toBe(403);
     const ok = await call({ method: 'GetBalance', userId: p.id }, { ip: '203.0.113.8' });
     expect(ok.body.balance).toBe(500);
   });

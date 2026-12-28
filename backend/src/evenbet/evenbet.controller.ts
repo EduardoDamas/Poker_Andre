@@ -20,11 +20,16 @@ import { evenbetConfig, validCallbackSignature } from './evenbet-config';
 import { EB, EvenbetWalletService, WalletAnswer } from './evenbet-wallet.service';
 import { EvenbetSessionService } from './evenbet-session.service';
 
-/** Where a request came from: the first X-Forwarded-For hop (Railway's proxy), else the socket. */
+/**
+ * Where a request came from. Railway's edge overwrites X-Real-IP with the address it saw, so
+ * that header can't be forged by the caller; X-Forwarded-For can carry a client-sent value, so
+ * it's only a fallback (local runs, tests), then the socket.
+ */
 export function clientIp(req: Request): string {
-  const fwd = req.headers['x-forwarded-for'];
-  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();
-  return (first || req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+  const one = (h: string | string[] | undefined) => (Array.isArray(h) ? h[0] : h)?.trim();
+  const real = one(req.headers['x-real-ip']);
+  const fwd = one(req.headers['x-forwarded-for'])?.split(',')[0]?.trim();
+  return (real || fwd || req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
 }
 
 @Controller('evenbet')
