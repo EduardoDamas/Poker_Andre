@@ -109,6 +109,15 @@ describe('Download page (e2e)', () => {
     expect(res.text).toContain('TORNEIO GRÁTIS');
   });
 
+  it('the legal links open in the language of the page (client, 2026-12-28)', async () => {
+    const es = (await request(app.getHttpServer()).get('/baixar?lang=es').expect(200)).text;
+    expect(es).toContain('href="/legal/termos?lang=es"');
+    expect(es).toContain('href="/legal/privacidade?lang=es"');
+    const terms = (await request(app.getHttpServer()).get('/legal/termos?lang=es').expect(200)).text;
+    expect(terms).toContain('<html lang="es">');
+    expect((await request(app.getHttpServer()).get('/legal/termos').expect(200)).text).toContain('<html lang="pt-BR">');
+  });
+
   it('the bare site address opens the download page', async () => {
     const res = await request(app.getHttpServer()).get('/').expect(302);
     expect(res.headers.location).toBe('/baixar');

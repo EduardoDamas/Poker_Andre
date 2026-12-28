@@ -125,7 +125,8 @@ export class DownloadController {
     const html = this.page()
       .replace('<!--PROMO-->', await this.promoCard(lang))
       .replace('</header>', `${langSwitcher(lang)}\n</header>`);
-    return translatePage(html, lang);
+    // The legal pages open in the language chosen here, not the browser's.
+    return translatePage(html, lang).replace(/href="\/legal\/([a-z-]+)"/g, `href="/legal/$1?lang=${lang}"`);
   }
 
   /** The bare site address (people trim the link when sharing it) opens the download page. */

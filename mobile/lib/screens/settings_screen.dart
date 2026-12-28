@@ -58,7 +58,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 16),
             _section(tr('Jogo responsável', 'Responsible gaming', 'Juego responsable')),
             _link(tr('Regulamento dos torneios', 'Tournament rules', 'Reglamento de los torneos'), Icons.gavel_outlined,
-                url: '${AppConfig.apiBase}/legal/regulamento'),
+                url: '${AppConfig.apiBase}/legal/regulamento?lang=${L10n.current.code}'),
             _link(tr('Autoexclusão e limites', 'Self-exclusion and limits', 'Autoexclusión y límites'), Icons.block_outlined, onTap: () {
               final session = widget.session;
               if (session == null) {
@@ -78,9 +78,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 16),
             _section(tr('Sobre', 'About', 'Acerca de')),
             _link(tr('Termos de uso', 'Terms of use', 'Términos de uso'), Icons.description_outlined,
-                url: '${AppConfig.apiBase}/legal/termos'),
+                url: '${AppConfig.apiBase}/legal/termos?lang=${L10n.current.code}'),
             _link(tr('Privacidade', 'Privacy', 'Privacidad'), Icons.lock_outline,
-                url: '${AppConfig.apiBase}/legal/privacidade'),
+                url: '${AppConfig.apiBase}/legal/privacidade?lang=${L10n.current.code}'),
             _link(tr('Versão ${AppConfig.appVersion}', 'Version ${AppConfig.appVersion}', 'Versión ${AppConfig.appVersion}'), Icons.info_outline),
             const SizedBox(height: 24),
             GradientButton(tr('Sair da conta', 'Log out', 'Cerrar sesión'),

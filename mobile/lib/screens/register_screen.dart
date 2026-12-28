@@ -185,7 +185,7 @@ class _TermsConsent extends StatelessWidget {
   const _TermsConsent({required this.accepted, required this.onChanged});
 
   Future<void> _open(BuildContext context, String path) async {
-    final uri = Uri.parse('${AppConfig.apiBase}/legal/$path');
+    final uri = Uri.parse('${AppConfig.apiBase}/legal/$path?lang=${L10n.current.code}');
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && context.mounted) {
