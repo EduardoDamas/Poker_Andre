@@ -168,6 +168,18 @@ describe('Evenbeter wallet (e2e)', () => {
     expect(await balanceOf(p.id)).toBe(10000);
   });
 
+  it('an amount of zero is valid: standing up with no chips, a free entry', async () => {
+    const p = await player(10000n);
+    const bust = { method: 'ReturnCash', userId: p.id, amount: 0, currency: 'BRL', transactionId: 'z1' };
+    expect((await call(bust)).body).toEqual({ balance: 10000, errorCode: 0, errorDescription: '' });
+    expect((await call(bust)).body.errorDescription).toBe('Transaction already processed');
+    const free = { method: 'GetCash', userId: p.id, amount: 0, currency: 'BRL', transactionId: 'z2' };
+    expect((await call(free)).body.errorCode).toBe(0);
+    const undo = await call({ method: 'Rollback', userId: p.id, amount: 0, currency: 'BRL', transactionId: 'z3', referenceTransactionId: 'z2' });
+    expect(undo.body.errorCode).toBe(0);
+    expect(await balanceOf(p.id)).toBe(10000);
+  });
+
   it('a self-excluded player cannot buy in, but still gets money back', async () => {
     const p = await player(10000n);
     await call({ method: 'GetCash', userId: p.id, amount: 2000, currency: 'BRL', transactionId: 'se1' });

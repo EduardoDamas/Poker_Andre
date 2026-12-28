@@ -41,7 +41,9 @@ const rollbackRef = (referenceTransactionId: string) => `evenbet-rollback:${refe
  *                 (PLAYER → EVENBET).
  *   ReturnCash  — give money back: stand-up, prize, cancelled-tournament
  *                 refund (EVENBET → PLAYER).
- *   Rollback    — undo an earlier GetCash/ReturnCash (referenceTransactionId).
+ *   Rollback    — undo an earlier GetCash (referenceTransactionId). Their docs only
+ *                 roll back withdrawals; a ReturnCash reversal is still handled,
+ *                 guarded so the player never goes below zero.
  *
  * Every money move is one balanced ledger posting whose referenceId is their
  * transactionId, so a retried callback (they resend ReturnCash every 30 s for
@@ -222,12 +224,16 @@ function str(v: unknown): string | null {
   return null;
 }
 
-/** A positive whole number of cents (number or numeric string), else null. */
+/**
+ * A whole number of cents, zero included (number or numeric string), else null.
+ * Their rule: "amount must be a positive integer or zero" — a player who stands up
+ * with no chips gets a ReturnCash of 0, and it must still be acknowledged (and
+ * recorded, so its retries are "already processed").
+ */
 function cents(v: unknown): bigint | null {
   const s = typeof v === 'number' ? (Number.isSafeInteger(v) ? String(v) : '') : typeof v === 'string' ? v.trim() : '';
   if (!/^\d+$/.test(s)) return null;
-  const n = BigInt(s);
-  return n > 0n ? n : null;
+  return BigInt(s);
 }
 
 const abs = (n: bigint) => (n < 0n ? -n : n);
