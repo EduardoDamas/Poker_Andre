@@ -1,8 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { User, Withdrawal, WithdrawalStatus, Subscription } from '@prisma/client';
+import { User, Withdrawal, WithdrawalStatus, Subscription, TxnKind } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService } from '../wallet/ledger.service';
 import { isBlocked } from '../auth/user-status';
+import { ensureAccount } from '../wallet/account-util';
+
+/** Counter-account for admin adjustments: its balance is minus their net total. */
+export const ADJUSTMENTS_ACCOUNT_ID = '00000000-0000-0000-0000-000000000008';
 
 // Amounts are returned as strings (cents) — BigInt is not JSON-serialisable and
 // we never want to lose precision on money.
@@ -170,5 +174,36 @@ export class AdminService {
       settledAt: w.settledAt,
       adminNote: w.adminNote,
     };
+  }
+
+  /**
+   * Audited balance correction (or a partner's test balance): credits (+) or
+   * debits (-) the player against the ADJUSTMENTS account, never below zero.
+   * The controller writes the audit entry; the memo keeps the reason too.
+   */
+  async adjustBalance(userId: string, amountCents: number, reason: string): Promise<{ balanceCents: string }> {
+    if (!Number.isSafeInteger(amountCents) || amountCents === 0) {
+      throw new BadRequestException('O ajuste precisa de um valor diferente de zero.');
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('Jogador não encontrado.');
+    const player = await ensureAccount(this.prisma, { userId }, { type: 'PLAYER', userId });
+    const adjustments = await ensureAccount(
+      this.prisma,
+      { id: ADJUSTMENTS_ACCOUNT_ID },
+      { id: ADJUSTMENTS_ACCOUNT_ID, type: 'ADJUSTMENTS' },
+    );
+    const amount = BigInt(amountCents);
+    await this.ledger.post({
+      kind: TxnKind.ADJUSTMENT,
+      memo: `Ajuste do administrador: ${reason.trim()}`.slice(0, 500),
+      postings: [
+        { accountId: adjustments.id, amountCents: -amount },
+        { accountId: player.id, amountCents: amount },
+      ],
+      requireNonNegative:
+        amount < 0n ? [{ accountId: player.id, message: 'O saldo do jogador não pode ficar negativo.' }] : [],
+    });
+    return { balanceCents: (await this.ledger.balanceOf(player.id)).toString() };
   }
 }

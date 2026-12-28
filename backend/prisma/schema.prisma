@@ -200,6 +200,7 @@ enum AccountType {
   EXTERNAL       // counter-account for deposits/withdrawals to the outside world
   PROMOTIONS     // company-funded prizes; its (negative) balance is total promo spend
   EVENBET        // money at the partner's (Evenbeter) tables: buy-ins in, cash-outs out
+  ADJUSTMENTS    // counter-account for audited admin corrections (and partner test balances); its balance is their net total
 }
 
 // A balanced group of entries. The sum of entry.amountCents MUST be 0.

@@ -11,6 +11,20 @@ const SUB_LABELS: Record<string, string> = {
 };
 const SUB_TIERS: SubscriptionTier[] = ['NONE', 'MONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'];
 
+/**
+ * A typed amount in reais → cents, or null. Brazilian style first:
+ * "500", "-20,50", "1.234,56", "1.234" (thousands); "20.50" is read as a decimal.
+ */
+export function parseReais(typed: string): number | null {
+  const t = typed.trim().replace(/^R\$\s*/i, '').replace(/\s/g, '');
+  let normal: string;
+  if (/^-?\d+(,\d{1,2})?$/.test(t)) normal = t.replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) normal = t.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d+\.\d{1,2}$/.test(t)) normal = t;
+  else return null;
+  return Math.round(Number(normal) * 100);
+}
+
 // The list (and the counters) refresh on their own so the total stays current.
 const REFRESH_MS = 60_000;
 const DAY_MS = 24 * 3600 * 1000;
@@ -78,6 +92,34 @@ export function Players({ token, onForbidden }: { token: string; onForbidden: ()
       untilMs = Date.now() + days * 24 * 3600 * 1000;
     }
     run(p.id, () => api.grantSubscription(token, p.id, sub, untilMs));
+  }
+
+  // Credit (+) or debit (-) a balance, with a reason — e.g. a partner's test
+  // player, or a correction. Audited on the server; never below zero.
+  async function adjust(p: Player) {
+    const typed = prompt(
+      `Ajuste de saldo de ${p.displayName} em R$ (positivo credita, negativo debita — ex.: 500 ou -20,50):`,
+      '',
+    );
+    if (typed === null || !typed.trim()) return;
+    const amountCents = parseReais(typed);
+    if (amountCents == null || amountCents === 0) {
+      alert('Valor inválido. Use, por exemplo, 500 ou -20,50.');
+      return;
+    }
+    const reason = prompt('Motivo do ajuste (fica registrado):', '');
+    if (reason === null || reason.trim().length < 3) return;
+    const verb = amountCents > 0 ? 'Creditar' : 'Debitar';
+    if (!confirm(`${verb} ${formatBRL(Math.abs(amountCents))} ${amountCents > 0 ? 'para' : 'de'} ${p.displayName}?`)) return;
+    setBusy(p.id);
+    try {
+      await api.adjustBalance(token, p.id, amountCents, reason.trim());
+      load();
+    } catch (e) {
+      alert(e instanceof ApiError ? e.message : 'Ação falhou.');
+    } finally {
+      setBusy(null);
+    }
   }
 
   // Link a player who signed up without a code (or fix/remove it): an
@@ -160,7 +202,15 @@ export function Players({ token, onForbidden }: { token: string; onForbidden: ()
               )}
             </td>
             <td><LimitsCell p={p} /></td>
-            <td>{formatBRL(p.balanceCents)}</td>
+            <td>
+              {formatBRL(p.balanceCents)}
+              {p.role !== 'ADMIN' && (
+                <>
+                  {' '}
+                  <button disabled={busy === p.id} onClick={() => adjust(p)}>Ajustar</button>
+                </>
+              )}
+            </td>
             <td>
               {p.role === 'ADMIN' ? (
                 <span className="muted">—</span>

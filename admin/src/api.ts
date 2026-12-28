@@ -285,6 +285,13 @@ export const api = {
     ),
   unblockUser: (token: string, id: string) =>
     request<{ ok: true }>(`/admin/users/${id}/unblock`, { method: 'POST' }, token),
+  /** Audited balance correction: + credits, - debits (cents), with a reason. */
+  adjustBalance: (token: string, id: string, amountCents: number, reason: string) =>
+    request<{ ok: true; balanceCents: string }>(
+      `/admin/users/${id}/adjust`,
+      { method: 'POST', body: JSON.stringify({ amountCents, reason }) },
+      token,
+    ),
   // Deposits (manual Pix).
   deposits: (token: string, status?: string) =>
     request<Deposit[]>(`/admin/deposits${status ? `?status=${status}` : ''}`, {}, token),

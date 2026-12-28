@@ -11,6 +11,7 @@ import { SettleWithdrawalDto } from './dto/settle-withdrawal.dto';
 import { SettleDepositDto } from '../wallet/dto/deposit.dto';
 import { GrantSubscriptionDto } from './dto/grant-subscription.dto';
 import { BlockUserDto } from './dto/block-user.dto';
+import { AdjustBalanceDto } from './dto/adjust-balance.dto';
 import { SettleSubscriptionRequestDto } from './dto/settle-subscription-request.dto';
 import { SubscriptionRequestService } from '../payments/subscription-request.service';
 import { PromoService, promoRoomId } from '../promo/promo.service';
@@ -125,6 +126,21 @@ export class AdminController {
       metadata: { reason: dto.reason, untilMs: dto.untilMs ?? null },
     });
     return { ok: true };
+  }
+
+  // Correct a balance (+ credit / - debit), with a reason. Audited; never below zero.
+  @Post('users/:id/adjust')
+  async adjustBalance(
+    @CurrentUser() admin: JwtPayload,
+    @Param('id') id: string,
+    @Body() dto: AdjustBalanceDto,
+  ): Promise<{ ok: true; balanceCents: string }> {
+    const { balanceCents } = await this.admin.adjustBalance(id, dto.amountCents, dto.reason);
+    await this.audit.record({
+      actorId: admin.sub, action: 'wallet.adjust', targetType: 'user', targetId: id,
+      metadata: { amountCents: dto.amountCents, reason: dto.reason, balanceCents },
+    });
+    return { ok: true, balanceCents };
   }
 
   // Unblock a user.
