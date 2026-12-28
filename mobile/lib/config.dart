@@ -24,5 +24,5 @@ class AppConfig {
           : _defaultApiBase;
 
   /// Shown in Configurações. Keep in step with `version:` in pubspec.yaml.
-  static const String appVersion = '1.0.11';
+  static const String appVersion = '1.0.12';
 }
