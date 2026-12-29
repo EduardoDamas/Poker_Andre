@@ -63,7 +63,7 @@ export class EvenbetWalletService {
 
   async handle(req: WalletRequest, currency: string): Promise<WalletAnswer> {
     const method = str(req.method);
-    const userId = str(req.userId);
+    const userId = playerId(str(req.userId));
     if (!method) return this.refuse(req, EB.INVALID_PARAMS, 'method missing');
     if (!userId) return this.refuse(req, EB.INVALID_PARAMS, 'userId missing');
 
@@ -240,6 +240,17 @@ function str(v: unknown): string | null {
   if (typeof v === 'string') return v.trim() || null;
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   return null;
+}
+
+/**
+ * Our player id as the callback names it. Their server keeps the id we open
+ * the session with minus the dashes (staging, 2026-12-29: GetBalance for
+ * "9e6d12962db8436ca7f449a0ef6eaa4a"), so a bare 32-hex id gets its dashes
+ * back; anything else is looked up as sent.
+ */
+export function playerId(sent: string | null): string | null {
+  const m = sent?.match(/^([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})$/i);
+  return m ? m.slice(1).join('-').toLowerCase() : sent;
 }
 
 /**

@@ -107,6 +107,14 @@ describe('Evenbeter wallet (e2e)', () => {
     expect(res.body).toEqual({ balance: 12300, errorCode: 0, errorDescription: '' });
   });
 
+  it('finds the player when their server drops the dashes from our id (staging, 2026-12-29)', async () => {
+    const p = await player(4500n);
+    const bare = p.id.replace(/-/g, '');
+    expect((await call({ method: 'GetBalance', userId: bare, currency: 'BRL' })).body).toEqual({ balance: 4500, errorCode: 0, errorDescription: '' });
+    const cash = { method: 'GetCash', userId: bare.toUpperCase(), amount: 500, currency: 'BRL', transactionId: 'bare-id-1' };
+    expect((await call(cash)).body).toEqual({ balance: 4000, errorCode: 0, errorDescription: '' });
+  });
+
   it('GetCash takes the buy-in once, however often it is sent', async () => {
     const p = await player(10000n);
     const cash = { method: 'GetCash', userId: p.id, amount: 3000, currency: 'BRL', transactionId: 'buyin-1' };

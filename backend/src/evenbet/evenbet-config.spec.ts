@@ -7,7 +7,7 @@ import {
 } from './evenbet-config';
 import { evenbetNick, nickWithSuffix, redirectUrlIn } from './evenbet-session.service';
 import { clientIp } from './evenbet.controller';
-import { moneyProblem } from './evenbet-wallet.service';
+import { moneyProblem, playerId } from './evenbet-wallet.service';
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -77,6 +77,15 @@ describe('Evenbeter settings and signatures', () => {
     expect(moneyProblem({ ...ok, amount: '10.5' })).toBe('amount "10.5" is not whole cents (0 or more)');
     expect(moneyProblem({ ...ok, transactionId: ' ' })).toBe('transactionId missing');
     expect(moneyProblem({ ...ok, currency: undefined })).toBe('currency missing');
+  });
+
+  it('puts the dashes back in a player id their server sends without them', () => {
+    const id = '9e6d1296-2db8-436c-a7f4-49a0ef6eaa4a';
+    expect(playerId('9e6d12962db8436ca7f449a0ef6eaa4a')).toBe(id);
+    expect(playerId('9E6D12962DB8436CA7F449A0EF6EAA4A')).toBe(id);
+    expect(playerId(id)).toBe(id);
+    expect(playerId('nobody')).toBe('nobody');
+    expect(playerId(null)).toBeNull();
   });
 
   it('reads the caller IP behind the proxy', () => {
