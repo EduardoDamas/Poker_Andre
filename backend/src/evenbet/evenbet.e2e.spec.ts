@@ -107,12 +107,12 @@ describe('Evenbeter wallet (e2e)', () => {
     expect(res.body).toEqual({ balance: 12300, errorCode: 0, errorDescription: '' });
   });
 
-  it('finds the player when their server drops the dashes from our id (staging, 2026-12-29)', async () => {
+  it('knows a player only by the dashed id the session sent (Evenbeter, 2026-12-30)', async () => {
+    // Their side turns the same id with and without dashes into two players on
+    // one balance, so only the dashed form we open sessions with is accepted.
     const p = await player(4500n);
     const bare = p.id.replace(/-/g, '');
-    expect((await call({ method: 'GetBalance', userId: bare, currency: 'BRL' })).body).toEqual({ balance: 4500, errorCode: 0, errorDescription: '' });
-    const cash = { method: 'GetCash', userId: bare.toUpperCase(), amount: 500, currency: 'BRL', transactionId: 'bare-id-1' };
-    expect((await call(cash)).body).toEqual({ balance: 4000, errorCode: 0, errorDescription: '' });
+    expect((await call({ method: 'GetBalance', userId: bare, currency: 'BRL' })).body).toEqual({ errorCode: 2, errorDescription: 'Player not found' });
   });
 
   it('GetCash takes the buy-in once, however often it is sent', async () => {
