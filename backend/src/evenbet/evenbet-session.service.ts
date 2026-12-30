@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { isBlocked } from '../auth/user-status';
 import { PlayerLimitService } from '../responsible/player-limit.service';
 import type { Lang } from '../i18n/i18n';
-import { evenbetConfig, requestSignature } from './evenbet-config';
+import { evenbetConfig, lobbyOpenFor, requestSignature } from './evenbet-config';
 
 /**
  * Opens Evenbeter's lobby for a logged-in player: we ask their API for a
@@ -20,13 +20,13 @@ export class EvenbetSessionService {
     private readonly limits: PlayerLimitService,
   ) {}
 
-  enabled(): boolean {
-    return evenbetConfig() != null;
+  enabled(userId: string): boolean {
+    return lobbyOpenFor(userId);
   }
 
   async open(userId: string, lang: Lang, platform: 'web' | 'app' = 'web'): Promise<{ url: string }> {
     const config = evenbetConfig();
-    if (!config) throw new ServiceUnavailableException('Pôquer ao vivo indisponível no momento.');
+    if (!config || !lobbyOpenFor(userId)) throw new ServiceUnavailableException('Pôquer ao vivo indisponível no momento.');
 
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || isBlocked(user)) throw new ForbiddenException('Conta bloqueada.');

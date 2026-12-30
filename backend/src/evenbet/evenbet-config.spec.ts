@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import {
   callbackSignature,
   evenbetConfig,
+  lobbyOpenFor,
   requestSignature,
   validCallbackSignature,
 } from './evenbet-config';
@@ -77,6 +78,15 @@ describe('Evenbeter settings and signatures', () => {
     expect(moneyProblem({ ...ok, amount: '10.5' })).toBe('amount "10.5" is not whole cents (0 or more)');
     expect(moneyProblem({ ...ok, transactionId: ' ' })).toBe('transactionId missing');
     expect(moneyProblem({ ...ok, currency: undefined })).toBe('currency missing');
+  });
+
+  it('a closed lobby lets only the testers in', () => {
+    expect(lobbyOpenFor('u1', {})).toBe(false);
+    expect(lobbyOpenFor('u1', env)).toBe(true);
+    expect(lobbyOpenFor('u1', { ...env, EVENBET_LOBBY: 'open' })).toBe(true);
+    const closed = { ...env, EVENBET_LOBBY: ' Closed ', EVENBET_TESTERS: 'u2, u3' };
+    expect(lobbyOpenFor('u1', closed)).toBe(false);
+    expect(lobbyOpenFor('u3', closed)).toBe(true);
   });
 
   it('reads the caller IP behind the proxy', () => {

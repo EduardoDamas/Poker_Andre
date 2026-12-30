@@ -73,8 +73,8 @@ export class EvenbetController {
   /** Whether the app should show the Evenbeter entry. */
   @Get('status')
   @UseGuards(JwtAuthGuard)
-  status(): { enabled: boolean } {
-    return { enabled: this.session.enabled() };
+  status(@CurrentUser() user: JwtPayload): { enabled: boolean } {
+    return { enabled: this.session.enabled(user.sub) };
   }
 
   /** A link into their lobby for this player. */

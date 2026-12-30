@@ -14,6 +14,10 @@ import { createHash, timingSafeEqual } from 'crypto';
  *   EVENBET_CURRENCY       ISO code of the wallet, default BRL
  *   EVENBET_ALLOWED_IPS    their servers' IPs, comma-separated; empty = any
  *                          (staging). Production requires it (their rule).
+ *   EVENBET_LOBBY          "closed" keeps players out while the wallet already
+ *                          answers (production before launch, 2026-12-30): no
+ *                          app entry, no session. Anything else = open.
+ *   EVENBET_TESTERS        user ids let into a closed lobby, comma-separated
  * With the keys missing the integration is off: callbacks are refused and the
  * app shows no Evenbeter entry.
  */
@@ -46,6 +50,16 @@ export function evenbetConfig(env: NodeJS.ProcessEnv = process.env): EvenbetConf
       .map((ip) => ip.trim())
       .filter(Boolean),
   };
+}
+
+/** Whether this player may see and open the Evenbeter lobby. */
+export function lobbyOpenFor(userId: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (!evenbetConfig(env)) return false;
+  if (env.EVENBET_LOBBY?.trim().toLowerCase() !== 'closed') return true;
+  return (env.EVENBET_TESTERS ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .includes(userId);
 }
 
 const sha256 = (s: string | Buffer) => createHash('sha256').update(s).digest('hex');

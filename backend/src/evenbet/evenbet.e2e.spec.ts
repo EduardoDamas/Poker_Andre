@@ -243,6 +243,24 @@ describe('Evenbeter wallet (e2e)', () => {
     expect(status.body).toEqual({ enabled: false });
   });
 
+  it('a closed lobby still answers their callbacks but keeps players out (production before launch)', async () => {
+    const p = await player(2500n);
+    const tester = await player();
+    process.env.EVENBET_LOBBY = 'closed';
+    process.env.EVENBET_TESTERS = tester.id;
+    try {
+      expect((await call({ method: 'GetBalance', userId: p.id })).body).toEqual({ balance: 2500, errorCode: 0, errorDescription: '' });
+      const status = (t: string) => request(app.getHttpServer()).get('/evenbet/status').set('Authorization', `Bearer ${t}`);
+      expect((await status(p.token)).body).toEqual({ enabled: false });
+      expect((await status(tester.token)).body).toEqual({ enabled: true });
+      const session = await request(app.getHttpServer()).post('/evenbet/session').set('Authorization', `Bearer ${p.token}`).send({});
+      expect(session.status).toBe(503);
+    } finally {
+      delete process.env.EVENBET_LOBBY;
+      delete process.env.EVENBET_TESTERS;
+    }
+  });
+
   it('opens their lobby with a signed session request', async () => {
     const p = await player();
     const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue(
